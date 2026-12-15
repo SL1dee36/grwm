@@ -55,8 +55,8 @@ public class CustomWorkbenchMenu extends ChestMenu {
     }
 
     private void setupDecoration() {
-        ItemStack filler = new ItemStack(Items.GLASS_PANE);
-        filler.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+        ItemStack filler = new ItemStack(Items.STAINED_GLASS_PANE.gray());
+        filler.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(" "));
 
         for (int i = 0; i < GUI_SIZE; i++) {
             if (!isGridSlot(i) && i != RESULT_SLOT) {

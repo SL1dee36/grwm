@@ -192,7 +192,7 @@ public class FletchingTableMenu extends ChestMenu {
     }
 
     private void refreshGui() {
-        ItemStack filler = new ItemStack(Items.GLASS_PANE);
+        ItemStack filler = new ItemStack(Items.STAINED_GLASS_PANE.gray());
         filler.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(" "));
         for (int i = 0; i < GUI_SIZE; i++) {
             if (i != BOW_SLOT) {

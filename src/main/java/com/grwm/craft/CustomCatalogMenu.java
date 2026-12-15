@@ -71,8 +71,8 @@ public class CustomCatalogMenu extends ChestMenu {
             container.setItem(i, idx < allEntries.size() ? allEntries.get(idx).copy() : ItemStack.EMPTY);
         }
 
-        ItemStack filler = new ItemStack(Items.GLASS_PANE);
-        filler.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+        ItemStack filler = new ItemStack(Items.STAINED_GLASS_PANE.gray());
+        filler.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(" "));
         for (int i = PAGE_SIZE; i < GUI_SIZE; i++) {
             container.setItem(i, filler.copy());
         }
