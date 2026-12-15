@@ -4,7 +4,9 @@
   "package": "com.grwm.mixin",
   "compatibilityLevel": "JAVA_25",
   "server": [
-    "ServerPlayerTabMixin"
+    "ServerPlayerTabMixin",
+    "ServerMotdMixin",
+    "ArmorStandItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

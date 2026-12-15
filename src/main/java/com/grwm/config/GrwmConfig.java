@@ -14,21 +14,33 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
+/**
+ * Manages separate JSON config files under config/grwm/ — one file per feature:
+ * - config/grwm/sit.json
+ * - config/grwm/lay.json
+ * - config/grwm/chat.json
+ * - config/grwm/tab.json
+ * - config/grwm/motd.json
+ * - config/grwm/armorstand.json
+ */
 public class GrwmConfig {
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
             .disableHtmlEscaping()
             .create();
 
-    private static final Path CONFIG_PATH = FabricLoader.getInstance()
+    private static final Path CONFIG_DIR = FabricLoader.getInstance()
             .getConfigDir()
-            .resolve("grwm.json");
+            .resolve("grwm");
 
-    public SitConfig sit = new SitConfig();
-    public LayConfig lay = new LayConfig();
-    public ChatConfig chat = new ChatConfig();
-    public TabConfig tab = new TabConfig();
+    public SitConfig sit;
+    public LayConfig lay;
+    public ChatConfig chat;
+    public TabConfig tab;
+    public MotdConfig motd;
+    public ArmorStandConfig armorStand;
 
     public static class SitConfig {
         public boolean enabled = true;
@@ -43,8 +55,8 @@ public class GrwmConfig {
 
     public static class LayConfig {
         public boolean enabled = true;
-        public boolean standOnDamage = true;
         public boolean allowCrawlMovement = false;
+        public boolean standOnDamage = true;
         public String notOnGroundMessage = "&cНужно стоять на твёрдом блоке, чтобы лечь.";
         public String cannotLayHereMessage = "&cЗдесь нельзя лечь.";
     }
@@ -95,43 +107,110 @@ public class GrwmConfig {
         }
     }
 
-    public static GrwmConfig load() {
-        if (Files.exists(CONFIG_PATH)) {
-            try (Reader reader = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
-                GrwmConfig loaded = GSON.fromJson(reader, GrwmConfig.class);
-                if (loaded != null) {
-                    loaded.ensureDefaults();
-                    loaded.save();
-                    return loaded;
-                }
-            } catch (Exception e) {
-                GrwmMod.LOGGER.error("Failed to read config {}, using defaults", CONFIG_PATH, e);
-            }
-        }
-        GrwmConfig config = new GrwmConfig();
-        config.save();
-        return config;
+    public static class MotdConfig {
+        public boolean enabled = true;
+        public List<MotdEntry> entries = List.of(
+                new MotdEntry(
+                        "<gradient:#38BDF8:#818CF8>&lGRWM SERVER</gradient> &8| &fMinecraft 26.4",
+                        "&7Ванильный Fabric сервер &8• &aЗаходи играть!"
+                )
+        );
     }
 
-    private void ensureDefaults() {
-        if (sit == null) sit = new SitConfig();
-        if (lay == null) lay = new LayConfig();
-        if (chat == null) chat = new ChatConfig();
-        if (tab == null) tab = new TabConfig();
+    public static class MotdEntry {
+        public String line1 = "";
+        public String line2 = "";
+
+        public MotdEntry() {
+        }
+
+        public MotdEntry(String line1, String line2) {
+            this.line1 = line1;
+            this.line2 = line2;
+        }
+    }
+
+    public static class ArmorStandConfig {
+        public boolean enabled = true;
+        public boolean spawnWithArms = true;
+        public boolean enableGuiEditor = true;
+        public double minScale = 0.5;
+        public double maxScale = 2.0;
+        public double scaleStep = 0.1;
+        public float defaultAngleStep = 15.0f;
+        public float fineAngleStep = 5.0f;
+        public String guiTitle = "&8Редактор арморстенда";
+        public String alreadyBeingEditedMessage = "&cЭтот арморстенд уже редактирует другой игрок.";
+        public String noPermissionMessage = "&cВы не можете редактировать этот арморстенд.";
+    }
+
+    public static GrwmConfig load() {
+        GrwmConfig cfg = new GrwmConfig();
+        cfg.sit = loadSection("sit.json", SitConfig.class, SitConfig::new);
+        cfg.lay = loadSection("lay.json", LayConfig.class, LayConfig::new);
+        cfg.chat = loadSection("chat.json", ChatConfig.class, ChatConfig::new);
+        cfg.tab = loadSection("tab.json", TabConfig.class, TabConfig::new);
+        cfg.motd = loadSection("motd.json", MotdConfig.class, MotdConfig::new);
+        cfg.armorStand = loadSection("armorstand.json", ArmorStandConfig.class, ArmorStandConfig::new);
+
+        cfg.normalize();
+        cfg.saveAll();
+        return cfg;
+    }
+
+    private void normalize() {
         if (tab.header == null) tab.header = List.of();
         if (tab.footer == null) tab.footer = List.of();
         if (tab.playerOverrides == null) tab.playerOverrides = new LinkedHashMap<>();
         if (tab.updateIntervalTicks < 5) tab.updateIntervalTicks = 5;
+
+        if (motd.entries == null) motd.entries = List.of();
+
+        // Clamp armor stand scale bounds to safe server limits
+        if (armorStand.minScale < 0.25) armorStand.minScale = 0.25;
+        if (armorStand.maxScale > 3.0) armorStand.maxScale = 3.0;
+        if (armorStand.minScale > armorStand.maxScale) {
+            armorStand.minScale = 0.5;
+            armorStand.maxScale = 2.0;
+        }
+        if (armorStand.scaleStep <= 0.01) armorStand.scaleStep = 0.1;
+        if (armorStand.defaultAngleStep <= 0.0f) armorStand.defaultAngleStep = 15.0f;
+        if (armorStand.fineAngleStep <= 0.0f) armorStand.fineAngleStep = 5.0f;
     }
 
-    public void save() {
+    public void saveAll() {
+        saveSection("sit.json", sit);
+        saveSection("lay.json", lay);
+        saveSection("chat.json", chat);
+        saveSection("tab.json", tab);
+        saveSection("motd.json", motd);
+        saveSection("armorstand.json", armorStand);
+    }
+
+    private static <T> T loadSection(String fileName, Class<T> type, Supplier<T> defaultSupplier) {
+        Path path = CONFIG_DIR.resolve(fileName);
+        if (Files.exists(path)) {
+            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                T loaded = GSON.fromJson(reader, type);
+                if (loaded != null) {
+                    return loaded;
+                }
+            } catch (Exception e) {
+                GrwmMod.LOGGER.error("Failed to read config {}, using defaults", path, e);
+            }
+        }
+        return defaultSupplier.get();
+    }
+
+    private static void saveSection(String fileName, Object section) {
+        Path path = CONFIG_DIR.resolve(fileName);
         try {
-            Files.createDirectories(CONFIG_PATH.getParent());
-            try (Writer writer = Files.newBufferedWriter(CONFIG_PATH, StandardCharsets.UTF_8)) {
-                GSON.toJson(this, writer);
+            Files.createDirectories(CONFIG_DIR);
+            try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+                GSON.toJson(section, writer);
             }
         } catch (IOException e) {
-            GrwmMod.LOGGER.error("Failed to save config {}", CONFIG_PATH, e);
+            GrwmMod.LOGGER.error("Failed to save config {}", path, e);
         }
     }
 }

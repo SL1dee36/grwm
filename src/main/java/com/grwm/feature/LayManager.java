@@ -136,7 +136,11 @@ public final class LayManager {
             boolean movedAway = !cfg.allowCrawlMovement
                     && entry.ticksActive > 5
                     && player.blockPosition().distManhattan(entry.originBlock) > 0;
-            boolean invalidState = player.isPassenger() || player.isInWater() || player.isInLava() || !player.onGround();
+            boolean invalidState = player.isPassenger()
+                    || player.isInWater()
+                    || player.isInLava()
+                    || (!cfg.allowCrawlMovement && !player.onGround())
+                    || (cfg.allowCrawlMovement && player.fallDistance > 1.5);
 
             if (changedDim || sneaked || movedAway || (entry.ticksActive > 5 && invalidState)) {
                 if (!changedDim) {
@@ -150,18 +154,22 @@ public final class LayManager {
             }
 
             // If crawling movement is enabled, move the fake barrier block with the player
-            BlockPos desiredAbove = player.blockPosition().above();
-            if (!desiredAbove.equals(entry.fakeBarrierPos)) {
-                restoreRealBlock(player, entry.level, entry.fakeBarrierPos);
-                if (entry.level.getBlockState(desiredAbove).getCollisionShape(entry.level, desiredAbove).isEmpty()) {
-                    entry.fakeBarrierPos = desiredAbove;
-                    sendFakeBarrier(player, desiredAbove);
-                } else {
-                    it.remove();
-                    continue;
+            if (cfg.allowCrawlMovement) {
+                BlockPos desiredAbove = player.blockPosition().above();
+                if (!desiredAbove.equals(entry.fakeBarrierPos)) {
+                    restoreRealBlock(player, entry.level, entry.fakeBarrierPos);
+                    if (entry.level.getBlockState(desiredAbove).getCollisionShape(entry.level, desiredAbove).isEmpty()) {
+                        entry.fakeBarrierPos = desiredAbove;
+                        sendFakeBarrier(player, desiredAbove);
+                    } else {
+                        // Already under a real 1-block ceiling — keep crawling without fake barrier
+                        entry.fakeBarrierPos = desiredAbove;
+                    }
+                } else if (entry.ticksActive % 20 == 0
+                        && entry.level.getBlockState(entry.fakeBarrierPos).getCollisionShape(entry.level, entry.fakeBarrierPos).isEmpty()) {
+                    sendFakeBarrier(player, entry.fakeBarrierPos);
                 }
             } else if (entry.ticksActive % 20 == 0) {
-                // Periodically refresh the client-side barrier in case of chunk/block updates
                 sendFakeBarrier(player, entry.fakeBarrierPos);
             }
 

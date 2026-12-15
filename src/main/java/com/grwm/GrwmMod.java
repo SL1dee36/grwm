@@ -1,6 +1,7 @@
 package com.grwm;
 
 import com.grwm.config.GrwmConfig;
+import com.grwm.feature.ArmorStandManager;
 import com.grwm.feature.ChatManager;
 import com.grwm.feature.LayManager;
 import com.grwm.feature.SitManager;
@@ -24,12 +25,13 @@ public class GrwmMod implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         config = GrwmConfig.load();
-        LOGGER.info("Initializing GRWM Server Mod 1.0.0-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.1.0-26.4");
 
         SitManager.register();
         LayManager.register();
         ChatManager.register();
         TabManager.register();
+        ArmorStandManager.register();
 
         registerCommands();
     }
@@ -66,7 +68,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 reloadConfig();
                                 TabManager.updateAll(ctx.getSource().getServer());
                                 ctx.getSource().sendSuccess(
-                                        () -> TextFormatter.format("&a[GRWM] Конфиг перезагружен (config/grwm.json)."),
+                                        () -> TextFormatter.format("&a[GRWM] Конфиги перезагружены (config/grwm/*.json)."),
                                         true
                                 );
                                 return 1;
