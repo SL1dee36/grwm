@@ -7,6 +7,10 @@ import com.grwm.craft.CraftWebServer;
 import com.grwm.craft.CustomCatalogMenu;
 import com.grwm.craft.CustomItemFactory;
 import com.grwm.craft.CustomWorkbenchManager;
+import com.grwm.enchants.AncientLootManager;
+import com.grwm.enchants.AxeEnchantManager;
+import com.grwm.enchants.PickaxeEnchantManager;
+import com.grwm.enchants.SwordEnchantManager;
 import com.grwm.feature.ArmorStandManager;
 import com.grwm.feature.ChatManager;
 import com.grwm.feature.EmojiManager;
@@ -40,7 +44,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.4.1-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.5.0-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -51,6 +55,10 @@ public class GrwmMod implements DedicatedServerModInitializer {
         CustomWorkbenchManager.register();
         CraftWebServer.register();
         FletchingTableManager.register();
+        AncientLootManager.register();
+        PickaxeEnchantManager.register();
+        AxeEnchantManager.register();
+        SwordEnchantManager.register();
 
         registerCommands();
     }

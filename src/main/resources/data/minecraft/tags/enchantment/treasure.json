@@ -3,6 +3,17 @@
   "values": [
     "grwm:triple_shot",
     "grwm:lightning",
-    "grwm:frost_aspect"
+    "grwm:frost_aspect",
+    "grwm:auto_smelt",
+    "grwm:resonance",
+    "grwm:destroyer",
+    "grwm:torchbearer",
+    "grwm:lumberjack",
+    "grwm:silkworm",
+    "grwm:executioner",
+    "grwm:tomahawk",
+    "grwm:vampirism",
+    "grwm:parry",
+    "grwm:reaper"
   ]
 }

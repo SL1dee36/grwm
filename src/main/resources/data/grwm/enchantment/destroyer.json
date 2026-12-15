@@ -1,0 +1,22 @@
+{
+  "anvil_cost": 10,
+  "description": {
+    "text": "Разрушитель",
+    "color": "light_purple"
+  },
+  "effects": {},
+  "max_cost": {
+    "base": 80,
+    "per_level_above_first": 30
+  },
+  "max_level": 3,
+  "min_cost": {
+    "base": 35,
+    "per_level_above_first": 20
+  },
+  "slots": [
+    "mainhand"
+  ],
+  "supported_items": "#minecraft:enchantable/mining",
+  "weight": 1
+}

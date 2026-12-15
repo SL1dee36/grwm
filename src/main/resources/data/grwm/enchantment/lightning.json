@@ -1,7 +1,8 @@
 {
   "anvil_cost": 8,
   "description": {
-    "text": "Молниеносность"
+    "text": "Молниеносность",
+    "color": "light_purple"
   },
   "effects": {},
   "exclusive_set": "#grwm:exclusive_triple_lightning",

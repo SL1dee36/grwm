@@ -1,5 +1,6 @@
 package com.grwm.craft;
 
+import com.grwm.enchants.AncientEnchantments;
 import com.grwm.fletching.BowEnchantments;
 import com.grwm.util.TextFormatter;
 import net.minecraft.core.component.DataComponents;
@@ -46,6 +47,9 @@ public class CustomCatalogMenu extends ChestMenu {
         }
         for (BowEnchantments.BowEnchantDef ench : BowEnchantments.ALL) {
             entries.add(BowEnchantments.createEnchantedBook(player.registryAccess(), ench.key(), ench.maxLevel()));
+        }
+        for (AncientEnchantments.AncientDef ench : AncientEnchantments.ALL) {
+            entries.add(AncientEnchantments.createAncientBook(player.registryAccess(), ench.key(), 1));
         }
 
         player.openMenu(new SimpleMenuProvider(

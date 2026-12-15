@@ -1,8 +1,12 @@
 package com.grwm.mixin;
 
+import com.grwm.GrwmMod;
 import com.grwm.craft.CraftModels;
 import com.grwm.craft.CustomItemFactory;
 import com.grwm.craft.CustomRecipeMatcher;
+import com.grwm.enchants.AncientEnchantments;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -11,6 +15,10 @@ import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,6 +44,16 @@ public abstract class AnvilMenuCustomMixin extends ItemCombinerMenu {
         ItemStack left = this.inputSlots.getItem(0);
         ItemStack right = this.inputSlots.getItem(1);
 
+        // 1. Check Destroyer / Executioner Netherite Upgrade + x2 XP scaling
+        if (GrwmMod.getConfig().ancientEnchants.enabled && !left.isEmpty() && !right.isEmpty()) {
+            if (grwm$tryTieredAncientUpgrade(left, right, AncientEnchantments.DESTROYER, false)
+                    || grwm$tryTieredAncientUpgrade(left, right, AncientEnchantments.EXECUTIONER, true)) {
+                ci.cancel();
+                return;
+            }
+        }
+
+        // 2. Check custom anvil recipes from /cc
         CraftModels.CustomRecipeDef match = CustomRecipeMatcher.matchAnvil(left, right);
         if (match == null) {
             return;
@@ -52,5 +70,48 @@ public abstract class AnvilMenuCustomMixin extends ItemCombinerMenu {
         this.repairItemCountCost = consumeRight;
         this.broadcastChanges();
         ci.cancel();
+    }
+
+    private boolean grwm$tryTieredAncientUpgrade(ItemStack left, ItemStack right, ResourceKey<Enchantment> enchKey, boolean isExecutioner) {
+        var regs = this.player.registryAccess();
+        int curLvl = AncientEnchantments.getLevel(left, regs, enchKey);
+
+        // Check conflict for Executioner (Sharpness / Smite)
+        if (isExecutioner && (AncientEnchantments.getLevel(left, regs, Enchantments.SHARPNESS) > 0
+                || AncientEnchantments.getLevel(left, regs, Enchantments.SMITE) > 0)) {
+            return false;
+        }
+
+        // Upgrading lvl 1->2 or 2->3 requires Netherite Upgrade Smithing Template
+        if (curLvl >= 1 && curLvl < 3 && right.is(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)) {
+            int nextLvl = curLvl + 1;
+            var holderOpt = AncientEnchantments.lookup(regs, enchKey);
+            if (holderOpt.isEmpty()) return false;
+
+            ItemStack result = left.copy();
+            ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(result.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+            mutable.set(holderOpt.get(), nextLvl);
+            result.set(DataComponents.ENCHANTMENTS, mutable.toImmutable());
+
+            // x2 XP cost each tier: lvl 2 = base*2 (30), lvl 3 = base*4 (60)
+            int base = GrwmMod.getConfig().ancientEnchants.anvilTierBaseXp;
+            int xpCost = base * (1 << (nextLvl - 1));
+
+            this.resultSlots.setItem(0, result);
+            this.cost.set(xpCost);
+            this.repairItemCountCost = 1;
+            this.broadcastChanges();
+            return true;
+        }
+
+        // Block combining two books of Destroyer/Executioner without Netherite Upgrade if already lvl >= 1 on tool
+        if (curLvl >= 1 && right.is(Items.ENCHANTED_BOOK) && AncientEnchantments.getStoredLevel(right, regs, enchKey) > 0) {
+            this.resultSlots.setItem(0, ItemStack.EMPTY);
+            this.cost.set(0);
+            this.broadcastChanges();
+            return true;
+        }
+
+        return false;
     }
 }

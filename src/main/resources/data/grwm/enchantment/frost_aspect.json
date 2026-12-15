@@ -1,7 +1,8 @@
 {
   "anvil_cost": 7,
   "description": {
-    "text": "Заморозка"
+    "text": "Заморозка",
+    "color": "light_purple"
   },
   "effects": {},
   "exclusive_set": "#grwm:exclusive_frost_flame",

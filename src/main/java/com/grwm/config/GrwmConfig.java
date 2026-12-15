@@ -38,6 +38,7 @@ public class GrwmConfig {
             .getConfigDir()
             .resolve("grwm");
 
+    public ModulesConfig modules;
     public SitConfig sit;
     public LayConfig lay;
     public ChatConfig chat;
@@ -49,6 +50,43 @@ public class GrwmConfig {
     public ArmorStandConfig armorStand;
     public CraftsConfig crafts;
     public FletchingConfig fletching;
+    public AncientEnchantsConfig ancientEnchants;
+
+    public static class ModulesConfig {
+        public String sit = "enable";
+        public String lay = "enable";
+        public String chat = "enable";
+        public String messages = "enable";
+        public String emojis = "enable";
+        public String itemFrame = "enable";
+        public String tab = "enable";
+        public String motd = "enable";
+        public String armorStand = "enable";
+        public String crafts = "enable";
+        public String fletching = "enable";
+        public String ancientEnchants = "enable";
+
+        public static boolean isOn(String value) {
+            if (value == null) return true;
+            String v = value.trim().toLowerCase();
+            return !v.equals("disable") && !v.equals("disabled") && !v.equals("false") && !v.equals("off") && !v.equals("0");
+        }
+    }
+
+    public static class AncientEnchantsConfig {
+        public boolean enabled = true;
+        public boolean generateBooksInLoot = true;
+        public float normalDungeonBookChance = 0.08f;
+        public float ultraRareBookChance = 0.025f;
+        public float endBastionBonusChance = 0.08f;
+        public float bossDropChance = 0.20f;
+        public int lumberjackMaxLogs = 64;
+        public int torchbearerLightDurationTicks = 1200;
+        public int parryWindowTicks = 6;
+        public double reaperHeadChance = 0.05;
+        public double reaperXpMultiplier = 1.25;
+        public int anvilTierBaseXp = 15; // lvl 1 = 15, lvl 2 = 30 (x2), lvl 3 = 60 (x2)
+    }
 
     public static class SitConfig {
         public boolean enabled = true;
@@ -261,6 +299,7 @@ public class GrwmConfig {
 
     public static GrwmConfig load() {
         GrwmConfig cfg = new GrwmConfig();
+        cfg.modules = loadSection("modules.json", ModulesConfig.class, ModulesConfig::new);
         cfg.sit = loadSection("sit.json", SitConfig.class, SitConfig::new);
         cfg.lay = loadSection("lay.json", LayConfig.class, LayConfig::new);
         cfg.chat = loadSection("chat.json", ChatConfig.class, ChatConfig::new);
@@ -272,10 +311,27 @@ public class GrwmConfig {
         cfg.armorStand = loadSection("armorstand.json", ArmorStandConfig.class, ArmorStandConfig::new);
         cfg.crafts = loadSection("crafts.json", CraftsConfig.class, CraftsConfig::new);
         cfg.fletching = loadSection("fletching.json", FletchingConfig.class, FletchingConfig::new);
+        cfg.ancientEnchants = loadSection("ancient_enchants.json", AncientEnchantsConfig.class, AncientEnchantsConfig::new);
 
         cfg.normalize();
+        cfg.applyModuleToggles();
         cfg.saveAll();
         return cfg;
+    }
+
+    private void applyModuleToggles() {
+        if (!ModulesConfig.isOn(modules.sit)) sit.enabled = false;
+        if (!ModulesConfig.isOn(modules.lay)) lay.enabled = false;
+        if (!ModulesConfig.isOn(modules.chat)) chat.enabled = false;
+        if (!ModulesConfig.isOn(modules.messages)) messages.enabled = false;
+        if (!ModulesConfig.isOn(modules.emojis)) emojis.enabled = false;
+        if (!ModulesConfig.isOn(modules.itemFrame)) itemFrame.enabled = false;
+        if (!ModulesConfig.isOn(modules.tab)) tab.enabled = false;
+        if (!ModulesConfig.isOn(modules.motd)) motd.enabled = false;
+        if (!ModulesConfig.isOn(modules.armorStand)) armorStand.enabled = false;
+        if (!ModulesConfig.isOn(modules.crafts)) crafts.enabled = false;
+        if (!ModulesConfig.isOn(modules.fletching)) fletching.enabled = false;
+        if (!ModulesConfig.isOn(modules.ancientEnchants)) ancientEnchants.enabled = false;
     }
 
     private void normalize() {
@@ -306,6 +362,7 @@ public class GrwmConfig {
     }
 
     public void saveAll() {
+        saveSection("modules.json", modules);
         saveSection("sit.json", sit);
         saveSection("lay.json", lay);
         saveSection("chat.json", chat);
@@ -317,6 +374,7 @@ public class GrwmConfig {
         saveSection("armorstand.json", armorStand);
         saveSection("crafts.json", crafts);
         saveSection("fletching.json", fletching);
+        saveSection("ancient_enchants.json", ancientEnchants);
     }
 
     private static <T> T loadSection(String fileName, Class<T> type, Supplier<T> defaultSupplier) {

@@ -16,7 +16,8 @@
     "AnvilMenuCustomMixin",
     "RecipeManagerCustomMixin",
     "BowAccuracyMixin",
-    "ArrowBowEnchantMixin"
+    "ArrowBowEnchantMixin",
+    "SwordParryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

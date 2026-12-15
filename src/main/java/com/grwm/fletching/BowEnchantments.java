@@ -76,12 +76,6 @@ public final class BowEnchantments {
     }
 
     public static ItemStack createEnchantedBook(HolderLookup.Provider registries, ResourceKey<Enchantment> key, int level) {
-        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-        lookup(registries, key).ifPresent(holder -> {
-            ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-            mutable.set(holder, level);
-            book.set(DataComponents.STORED_ENCHANTMENTS, mutable.toImmutable());
-        });
-        return book;
+        return com.grwm.enchants.AncientEnchantments.createAncientBook(registries, key, level);
     }
 }
