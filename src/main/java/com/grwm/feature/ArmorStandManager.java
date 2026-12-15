@@ -10,21 +10,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
- * Handles Shift + Right Click on ArmorStands to open the secure server-side native GUI editor,
- * with strict ownership/concurrency locks and protection checks.
+ * Handles Shift + Right Click on ArmorStands to open the native 26.4 Dialogs API editor
+ * with sliders and checkboxes.
  */
 public final class ArmorStandManager {
     private static final String SIT_SEAT_TAG = "grwm_seat";
-    // Maps ArmorStand UUID -> Editor Player UUID to prevent concurrent editing races
-    private static final Map<UUID, UUID> ACTIVE_EDITORS = new ConcurrentHashMap<>();
 
     private ArmorStandManager() {
     }
@@ -58,31 +51,13 @@ public final class ArmorStandManager {
                 return InteractionResult.PASS;
             }
 
-            UUID standId = stand.getUUID();
-            UUID existingEditor = ACTIVE_EDITORS.putIfAbsent(standId, serverPlayer.getUUID());
-            if (existingEditor != null && !existingEditor.equals(serverPlayer.getUUID())) {
-                serverPlayer.sendSystemMessage(TextFormatter.format(cfg.alreadyBeingEditedMessage));
-                return InteractionResult.FAIL;
-            }
-
-            serverPlayer.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, p) -> new ArmorStandEditorMenu(syncId, inv, stand),
-                    TextFormatter.format(cfg.guiTitle)
-            ));
+            ArmorStandDialogEditor.open(serverPlayer, stand, ArmorStandDialogEditor.Part.HEAD);
             return InteractionResult.SUCCESS;
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                releaseAllForPlayer(handler.getPlayer().getUUID()));
+                ArmorStandDialogEditor.clearSession(handler.getPlayer().getUUID()));
 
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> ACTIVE_EDITORS.clear());
-    }
-
-    public static void releaseLock(UUID standId, UUID playerId) {
-        ACTIVE_EDITORS.remove(standId, playerId);
-    }
-
-    public static void releaseAllForPlayer(UUID playerId) {
-        ACTIVE_EDITORS.entrySet().removeIf(entry -> entry.getValue().equals(playerId));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> ArmorStandDialogEditor.clearAll());
     }
 }

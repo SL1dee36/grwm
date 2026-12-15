@@ -6,7 +6,8 @@
   "server": [
     "ServerPlayerTabMixin",
     "ServerMotdMixin",
-    "ArmorStandItemMixin"
+    "ArmorStandItemMixin",
+    "ServerCustomClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1
