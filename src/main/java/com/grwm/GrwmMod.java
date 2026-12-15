@@ -9,11 +9,11 @@ import com.grwm.feature.LayManager;
 import com.grwm.feature.SitManager;
 import com.grwm.feature.TabManager;
 import com.grwm.util.TextFormatter;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
@@ -66,23 +66,26 @@ public class GrwmMod implements DedicatedServerModInitializer {
                         return LayManager.toggleLay(player) ? 1 : 0;
                     }));
 
-            // Replace vanilla /msg redirect with GRWM styled private messages
-            dispatcher.getRoot().getChildren().removeIf(node -> node.getName().equals("msg"));
-            dispatcher.register(Commands.literal("msg")
+            // Replace vanilla /msg, /tell, /w cleanly so CommandBox sees no dangling redirects
+            dispatcher.getRoot().getChildren().removeIf(node ->
+                    node.getName().equals("msg") || node.getName().equals("tell") || node.getName().equals("w"));
+            var msgNode = dispatcher.register(Commands.literal("msg")
                     .then(Commands.argument("target", EntityArgument.player())
-                            .then(Commands.argument("message", StringArgumentType.greedyString())
+                            .then(Commands.argument("message", MessageArgument.message())
                                     .executes(ctx -> {
                                         ServerPlayer sender = ctx.getSource().getPlayerOrException();
                                         ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
-                                        String text = StringArgumentType.getString(ctx, "message");
+                                        String text = MessageArgument.getMessage(ctx, "message").getString();
                                         return ChatManager.sendPrivateMessage(sender, target, text);
                                     }))));
+            dispatcher.register(Commands.literal("tell").redirect(msgNode));
+            dispatcher.register(Commands.literal("w").redirect(msgNode));
 
             dispatcher.register(Commands.literal("r")
-                    .then(Commands.argument("message", StringArgumentType.greedyString())
+                    .then(Commands.argument("message", MessageArgument.message())
                             .executes(ctx -> {
                                 ServerPlayer sender = ctx.getSource().getPlayerOrException();
-                                String text = StringArgumentType.getString(ctx, "message");
+                                String text = MessageArgument.getMessage(ctx, "message").getString();
                                 return ChatManager.replyPrivateMessage(sender, text);
                             })));
 
