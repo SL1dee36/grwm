@@ -1,6 +1,12 @@
 package com.grwm;
 
 import com.grwm.config.GrwmConfig;
+import com.grwm.craft.CraftModels;
+import com.grwm.craft.CraftStorage;
+import com.grwm.craft.CraftWebServer;
+import com.grwm.craft.CustomCatalogMenu;
+import com.grwm.craft.CustomItemFactory;
+import com.grwm.craft.CustomWorkbenchManager;
 import com.grwm.feature.ArmorStandManager;
 import com.grwm.feature.ChatManager;
 import com.grwm.feature.EmojiManager;
@@ -13,10 +19,13 @@ import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.MessageArgument;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,7 +38,8 @@ public class GrwmMod implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         config = GrwmConfig.load();
-        LOGGER.info("Initializing GRWM Server Mod 1.2.0-26.4");
+        CraftStorage.loadAll();
+        LOGGER.info("Initializing GRWM Server Mod 1.3.0-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -37,6 +47,8 @@ public class GrwmMod implements DedicatedServerModInitializer {
         TabManager.register();
         ArmorStandManager.register();
         ItemFrameManager.register();
+        CustomWorkbenchManager.register();
+        CraftWebServer.register();
 
         registerCommands();
     }
@@ -50,6 +62,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
 
     public static void reloadConfig() {
         config = GrwmConfig.load();
+        CraftStorage.loadAll();
     }
 
     private void registerCommands() {
@@ -103,14 +116,87 @@ public class GrwmMod implements DedicatedServerModInitializer {
                         return 1;
                     }));
 
+            // /cc — Admin Custom Crafts Web Editor & Management
+            dispatcher.register(Commands.literal("cc")
+                    .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
+                    .executes(ctx -> {
+                        ServerPlayer admin = ctx.getSource().getPlayerOrException();
+                        CraftWebServer.openForAdmin(admin);
+                        return 1;
+                    })
+                    .then(Commands.literal("reload")
+                            .executes(ctx -> {
+                                CraftWebServer.reloadAllAndSync(ctx.getSource().getServer());
+                                ctx.getSource().sendSuccess(
+                                        () -> TextFormatter.format("&a[GRWM] Крафты обновлены! Предметов: &f"
+                                                + CraftStorage.getItems().size()
+                                                + "&a, верстаков: &f" + CraftStorage.getWorkbenches().size()
+                                                + "&a, рецептов: &f" + CraftStorage.getRecipes().size()),
+                                        true
+                                );
+                                return 1;
+                            }))
+                    .then(Commands.literal("catalog")
+                            .executes(ctx -> {
+                                ServerPlayer admin = ctx.getSource().getPlayerOrException();
+                                CustomCatalogMenu.open(admin);
+                                return 1;
+                            }))
+                    .then(Commands.literal("stop")
+                            .executes(ctx -> {
+                                CraftWebServer.stopServer("manual /cc stop");
+                                ctx.getSource().sendSuccess(
+                                        () -> TextFormatter.format("&7[GRWM] Веб-сервер редактора крафтов остановлен."),
+                                        true
+                                );
+                                return 1;
+                            }))
+                    .then(Commands.literal("give")
+                            .then(Commands.argument("id", IdentifierArgument.id())
+                                    .executes(ctx -> {
+                                        ServerPlayer admin = ctx.getSource().getPlayerOrException();
+                                        Identifier raw = IdentifierArgument.getId(ctx, "id");
+                                        String id = raw.getPath();
+                                        CraftModels.CustomItemDef itemDef = CraftStorage.getItem(id);
+                                        if (itemDef != null) {
+                                            ItemStack stack = CustomItemFactory.buildCustomItem(itemDef, 1, admin.registryAccess());
+                                            admin.getInventory().add(stack);
+                                            admin.sendSystemMessage(TextFormatter.format("&aВыдан кастомный предмет: &f" + id));
+                                            return 1;
+                                        }
+                                        CraftModels.WorkbenchDef wbDef = CraftStorage.getWorkbench(id);
+                                        if (wbDef != null) {
+                                            ItemStack stack = CustomItemFactory.buildWorkbenchItem(wbDef, 1);
+                                            admin.getInventory().add(stack);
+                                            admin.sendSystemMessage(TextFormatter.format("&aВыдан кастомный верстак: &f" + id));
+                                            return 1;
+                                        }
+                                        admin.sendSystemMessage(TextFormatter.format("&cНе найден предмет или верстак с ID: &f" + id));
+                                        return 0;
+                                    })))
+                    .then(Commands.literal("open")
+                            .then(Commands.argument("id", IdentifierArgument.id())
+                                    .executes(ctx -> {
+                                        ServerPlayer admin = ctx.getSource().getPlayerOrException();
+                                        String id = IdentifierArgument.getId(ctx, "id").getPath();
+                                        CraftModels.WorkbenchDef wbDef = CraftStorage.getWorkbench(id);
+                                        if (wbDef == null) {
+                                            admin.sendSystemMessage(TextFormatter.format("&cВерстак не найден: &f" + id));
+                                            return 0;
+                                        }
+                                        CustomWorkbenchManager.openWorkbench(admin, wbDef);
+                                        return 1;
+                                    }))));
+
             dispatcher.register(Commands.literal("grwm")
                     .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
                     .then(Commands.literal("reload")
                             .executes(ctx -> {
                                 reloadConfig();
                                 TabManager.updateAll(ctx.getSource().getServer());
+                                CraftWebServer.reloadAllAndSync(ctx.getSource().getServer());
                                 ctx.getSource().sendSuccess(
-                                        () -> TextFormatter.format("&a[GRWM] Конфиги перезагружены (config/grwm/*.json)."),
+                                        () -> TextFormatter.format("&a[GRWM] Все конфиги и крафты перезагружены (config/grwm/*.json)."),
                                         true
                                 );
                                 return 1;

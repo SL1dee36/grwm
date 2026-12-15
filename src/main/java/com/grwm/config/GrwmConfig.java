@@ -47,6 +47,7 @@ public class GrwmConfig {
     public TabConfig tab;
     public MotdConfig motd;
     public ArmorStandConfig armorStand;
+    public CraftsConfig crafts;
 
     public static class SitConfig {
         public boolean enabled = true;
@@ -227,6 +228,14 @@ public class GrwmConfig {
         public String noPermissionMessage = "&cВы не можете редактировать этот арморстенд.";
     }
 
+    public static class CraftsConfig {
+        public boolean enabled = true;
+        public String webHost = "localhost";
+        public int webPort = 8765;
+        public int sessionTimeoutMinutes = 30;
+        public String iconCdnBase = "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures";
+    }
+
     public static GrwmConfig load() {
         GrwmConfig cfg = new GrwmConfig();
         cfg.sit = loadSection("sit.json", SitConfig.class, SitConfig::new);
@@ -238,6 +247,7 @@ public class GrwmConfig {
         cfg.tab = loadSection("tab.json", TabConfig.class, TabConfig::new);
         cfg.motd = loadSection("motd.json", MotdConfig.class, MotdConfig::new);
         cfg.armorStand = loadSection("armorstand.json", ArmorStandConfig.class, ArmorStandConfig::new);
+        cfg.crafts = loadSection("crafts.json", CraftsConfig.class, CraftsConfig::new);
 
         cfg.normalize();
         cfg.saveAll();
@@ -265,6 +275,10 @@ public class GrwmConfig {
         if (armorStand.scaleStep <= 0.01) armorStand.scaleStep = 0.1;
         if (armorStand.defaultAngleStep <= 0.0f) armorStand.defaultAngleStep = 15.0f;
         if (armorStand.fineAngleStep <= 0.0f) armorStand.fineAngleStep = 5.0f;
+
+        if (crafts.webHost == null || crafts.webHost.isBlank()) crafts.webHost = "localhost";
+        if (crafts.webPort < 1024 || crafts.webPort > 65535) crafts.webPort = 8765;
+        if (crafts.sessionTimeoutMinutes < 5) crafts.sessionTimeoutMinutes = 30;
     }
 
     public void saveAll() {
@@ -277,6 +291,7 @@ public class GrwmConfig {
         saveSection("tab.json", tab);
         saveSection("motd.json", motd);
         saveSection("armorstand.json", armorStand);
+        saveSection("crafts.json", crafts);
     }
 
     private static <T> T loadSection(String fileName, Class<T> type, Supplier<T> defaultSupplier) {

@@ -11,7 +11,10 @@
     "PlayerListJoinMixin",
     "ServerPlayLeaveMixin",
     "ServerPlayerDeathMixin",
-    "ItemFrameRevealMixin"
+    "ItemFrameRevealMixin",
+    "CraftingMenuCustomMixin",
+    "AnvilMenuCustomMixin",
+    "RecipeManagerCustomMixin"
   ],
   "injectors": {
     "defaultRequire": 1

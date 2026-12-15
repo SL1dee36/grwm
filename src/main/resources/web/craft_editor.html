@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRWM — Редактор кастомных крафтов (26.4)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+  .brand {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.15s;
+  }
+  .tab-btn.active, .tab-btn:hover {
+    color: #fff;
+    border-color: var(--accent);
+    background: #1d3250;
+  }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--card);
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0b1120;
+    font-weight: 700;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .sidebar-head {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lib-tabs { display: flex; gap: 6px; }
+  .lib-tab {
+    flex: 1;
+    padding: 6px;
+    font-size: 12px;
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .lib-tab.active { color: #fff; border-color: var(--accent); background: #1d3250; }
+  input, select, textarea {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .selected-brush {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: #172554;
+    border: 1px solid #3b82f6;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .item-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    align-content: start;
+  }
+  .lib-item {
+    aspect-ratio: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    padding: 6px;
+  }
+  .lib-item:hover, .lib-item.selected {
+    border-color: var(--accent);
+    background: #1d3250;
+  }
+  .lib-item img, .slot img, .selected-brush img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+    object-fit: contain;
+  }
+  .lib-item .tag-dot {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    font-size: 9px;
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: var(--accent2);
+    color: #0b1120;
+    font-weight: 700;
+  }
+  .main {
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 { font-size: 16px; margin-bottom: 14px; color: #f8fafc; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  .craft-area {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 16px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .grid-slots {
+    display: grid;
+    gap: 6px;
+  }
+  .slot {
+    width: 54px;
+    height: 54px;
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .slot:hover { border-color: var(--accent); }
+  .slot.result-slot {
+    width: 68px;
+    height: 68px;
+    border-color: var(--amber);
+    background: #27272a;
+  }
+  .slot-count {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .arrow { font-size: 28px; color: var(--muted); }
+  .list-table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    gap: 12px;
+  }
+  .row-left { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .row-actions { display: flex; gap: 6px; }
+  .inline-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.2fr 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .inline-row-2 {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .hidden { display: none !important; }
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1e293b;
+    border: 1px solid var(--accent);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">GRWM Craft Studio • 26.4</div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('recipes')">Рецепты</button>
+    <button class="tab-btn" onclick="switchTab('items')">Кастомные предметы</button>
+    <button class="tab-btn" onclick="switchTab('workbenches')">Верстаки</button>
+  </div>
+  <div class="header-right">
+    <span class="badge" id="adminBadge">Admin</span>
+    <button class="btn" onclick="reloadServer()">Применить (/cc reload)</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <div class="lib-tabs">
+        <button class="lib-tab active" id="lt-vanilla" onclick="switchLib('vanilla')">Ванилла</button>
+        <button class="lib-tab" id="lt-custom" onclick="switchLib('custom')">Кастом</button>
+        <button class="lib-tab" id="lt-workbench" onclick="switchLib('workbench')">Верстаки</button>
+      </div>
+      <input type="text" id="searchInput" placeholder="Поиск предмета (например: diamond, sword)..." oninput="renderLibrary()">
+      <div class="selected-brush" id="brushBox">
+        <span>Выбери предмет ниже для вставки в слот</span>
+      </div>
+    </div>
+    <div class="item-grid" id="itemGrid"></div>
+  </aside>
+
+  <main class="main">
+    <!-- TAB 1: RECIPES -->
+    <section id="tab-recipes">
+      <div class="card">
+        <h2>Конструктор рецепта</h2>
+        <div class="form-grid">
+          <label>ID рецепта
+            <input type="text" id="recId" placeholder="obsidian_sword_craft">
+          </label>
+          <label>Станок
+            <select id="recStation" onchange="onStationChange()">
+              <option value="crafting_3x3">Верстак 3x3</option>
+              <option value="workbench">Кастомный верстак</option>
+              <option value="furnace">Печь</option>
+              <option value="blast_furnace">Плавильня</option>
+              <option value="smoker">Коптильня</option>
+              <option value="stonecutter">Камнерез</option>
+              <option value="anvil">Наковальня</option>
+            </select>
+          </label>
+          <label id="recBenchWrap" class="hidden">Кастомный верстак
+            <select id="recBenchId" onchange="onStationChange()"></select>
+          </label>
+          <label id="recShapelessWrap">Тип крафта
+            <select id="recShapeless">
+              <option value="false">Форменный (Shaped)</option>
+              <option value="true">Бесформенный (Shapeless)</option>
+            </select>
+          </label>
+          <label id="recCookTimeWrap" class="hidden">Время переплавки (тики, 200 = 10с)
+            <input type="number" id="recCookTime" value="200" min="1">
+          </label>
+          <label id="recXpWrap" class="hidden">Опыт
+            <input type="number" id="recXp" value="0.5" step="0.1" min="0">
+          </label>
+          <label id="recAnvilWrap" class="hidden">Стоимость (уровни опыта)
+            <input type="number" id="recAnvilCost" value="5" min="1">
+          </label>
+          <label>Кол-во результата
+            <input type="number" id="recResultCount" value="1" min="1" max="99" onchange="updateResultCount()">
+          </label>
+        </div>
+
+        <div class="craft-area">
+          <div class="grid-slots" id="recipeGrid"></div>
+          <div class="arrow">➜</div>
+          <div class="slot result-slot" id="resultSlot" onclick="setResultSlot()" oncontextmenu="clearResultSlot(event)" title="ЛКМ — задать результат, ПКМ — очистить"></div>
+        </div>
+        <div class="hint">ЛКМ по слоту — поставить выбранный предмет из библиотеки слева. ПКМ по слоту — очистить.</div>
+
+        <div style="margin-top: 14px; display: flex; gap: 10px;">
+          <button class="btn" onclick="saveRecipe()">Сохранить рецепт</button>
+          <button class="btn btn-secondary" onclick="clearRecipeForm()">Очистить сетку</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>Сохранённые рецепты (<span id="recipesCount">0</span>)</h2>
+        <div class="list-table" id="recipesList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CUSTOM ITEMS -->
+    <section id="tab-items" class="hidden">
+      <div class="card">
+        <h2>Конструктор кастомного предмета</h2>
+        <div class="form-grid">
+          <label>ID предмета (латиница)
+            <input type="text" id="ciId" placeholder="obsidian_blade">
+          </label>
+          <label>Базовый материал (кликни предмет слева или введи)
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="ciMat" value="minecraft:diamond_sword">
+              <button class="btn btn-secondary" type="button" onclick="pickBrushAsMaterial()">Взять</button>
+            </div>
+          </label>
+          <label>Название (&amp;, &amp;#RRGGBB, &lt;gradient:...&gt;)
+            <input type="text" id="ciName" placeholder="<gradient:#38BDF8:#818CF8>&lОбсидиановый клинок</gradient>">
+          </label>
+          <label>CustomModelData (опционально)
+            <input type="number" id="ciCmd" placeholder="1001">
+          </label>
+          <label>Макс. размер стака (1-99, опционально)
+            <input type="number" id="ciStack" min="1" max="99" placeholder="64">
+          </label>
+          <label>Свечение (Glint)
+            <select id="ciGlint">
+              <option value="default">По умолчанию</option>
+              <option value="true">Всегда светится</option>
+              <option value="false">Без свечения</option>
+            </select>
+          </label>
+          <label>Неразрушимый (Unbreakable)
+            <select id="ciUnbreakable">
+              <option value="false">Нет</option>
+              <option value="true">Да</option>
+            </select>
+          </label>
+        </div>
+
+        <label style="margin-bottom: 14px;">Описание (Lore, каждая строка отдельно)
+          <textarea id="ciLore" rows="3" placeholder="&7Выкован в недрах мира&#10;&bОсобый предмет GRWM"></textarea>
+        </label>
+
+        <div style="margin-bottom: 14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:13px;font-weight:600;">Зачарования</span>
+            <button class="btn btn-secondary" type="button" onclick="addEnchantRow()">+ Добавить чару</button>
+          </div>
+          <div id="ciEnchants"></div>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:13px;font-weight:600;">Атрибуты</span>
+            <button class="btn btn-secondary" type="button" onclick="addAttrRow()">+ Добавить атрибут</button>
+          </div>
+          <div id="ciAttrs"></div>
+        </div>
+
+        <div style="display:flex;gap:10px;">
+          <button class="btn" onclick="saveCustomItem()">Сохранить предмет</button>
+          <button class="btn btn-secondary" onclick="resetItemForm()">Новый предмет</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>Библиотека кастомных предметов (<span id="customItemsCount">0</span>)</h2>
+        <div class="list-table" id="customItemsList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WORKBENCHES -->
+    <section id="tab-workbenches" class="hidden">
+      <div class="card">
+        <h2>Конструктор кастомного верстака</h2>
+        <div class="form-grid">
+          <label>ID верстака
+            <input type="text" id="wbId" placeholder="mega_bench_5x5">
+          </label>
+          <label>Название
+            <input type="text" id="wbName" placeholder="<gradient:#38BDF8:#818CF8>&lМега-верстак 5x5</gradient>">
+          </label>
+          <label>Блок в мире
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="wbBlock" value="minecraft:crafting_table">
+              <button class="btn btn-secondary" type="button" onclick="pickBrushAsBlock()">Взять</button>
+            </div>
+          </label>
+          <label>Ширина сетки (2-5)
+            <input type="number" id="wbWidth" value="5" min="2" max="5">
+          </label>
+          <label>Высота сетки (2-5)
+            <input type="number" id="wbHeight" value="5" min="2" max="5">
+          </label>
+          <label>Свечение предмета (Glint)
+            <select id="wbGlint">
+              <option value="true">Да</option>
+              <option value="false">Нет</option>
+            </select>
+          </label>
+        </div>
+        <label style="margin-bottom: 14px;">Описание (Lore)
+          <textarea id="wbLore" rows="2" placeholder="&7Поставьте в мир и нажмите ПКМ"></textarea>
+        </label>
+        <div style="display:flex;gap:10px;">
+          <button class="btn" onclick="saveWorkbench()">Сохранить верстак</button>
+          <button class="btn btn-secondary" onclick="resetWorkbenchForm()">Новый верстак</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>Кастомные верстаки (<span id="workbenchesCount">0</span>)</h2>
+        <div class="list-table" id="workbenchesList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const token = new URLSearchParams(window.location.search).get('token') || '';
+let state = {
+  iconCdnBase: '',
+  vanillaItems: [],
+  enchantments: [],
+  attributes: [],
+  customItems: [],
+  workbenches: [],
+  recipes: []
+};
+let libMode = 'vanilla';
+let brush = { type: 'vanilla', id: 'minecraft:diamond', count: 1 };
+let gridW = 3, gridH = 3;
+let gridSlots = [];
+let resultRef = null;
+
+async function api(url, opts = {}) {
+  opts.headers = Object.assign({ 'X-GRWM-Token': token, 'Content-Type': 'application/json' }, opts.headers || {});
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+  return data;
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function iconUrls(ref) {
+  let matId = ref.id || 'minecraft:barrier';
+  if (ref.type === 'custom') {
+    const ci = state.customItems.find(x => x.id === ref.id);
+    matId = ci ? ci.material : 'minecraft:diamond';
+  } else if (ref.type === 'workbench') {
+    const wb = state.workbenches.find(x => x.id === ref.id);
+    matId = wb ? wb.block : 'minecraft:crafting_table';
+  }
+  const name = matId.includes(':') ? matId.split(':')[1] : matId;
+  const cdn = state.iconCdnBase;
+  return [
+    `/icons/item/${name}.png`,
+    `/icons/block/${name}.png`,
+    `${cdn}/item/${name}.png`,
+    `${cdn}/block/${name}.png`,
+    `${cdn}/block/${name}_top.png`,
+    `${cdn}/block/${name}_front.png`
+  ];
+}
+
+function createIconImg(ref) {
+  const img = document.createElement('img');
+  const urls = iconUrls(ref);
+  let idx = 0;
+  img.src = urls[0];
+  img.onerror = () => {
+    idx++;
+    if (idx < urls.length) img.src = urls[idx];
+    else img.style.opacity = '0.25';
+  };
+  return img;
+}
+
+async function bootstrap() {
+  try {
+    state = await api('/api/bootstrap');
+    document.getElementById('adminBadge').textContent = 'Админ: ' + state.adminName;
+    refreshBenchDropdown();
+    renderBrush();
+    renderLibrary();
+    onStationChange();
+    renderRecipesList();
+    renderCustomItemsList();
+    renderWorkbenchesList();
+  } catch (e) {
+    toast('Ошибка загрузки: ' + e.message);
+  }
+}
+
+function switchTab(name) {
+  ['recipes', 'items', 'workbenches'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+  });
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['recipes', 'items', 'workbenches'][i] === name);
+  });
+}
+
+function switchLib(mode) {
+  libMode = mode;
+  ['vanilla', 'custom', 'workbench'].forEach(m => {
+    document.getElementById('lt-' + m).classList.toggle('active', m === mode);
+  });
+  renderLibrary();
+}
+
+function renderBrush() {
+  const box = document.getElementById('brushBox');
+  box.innerHTML = '';
+  box.appendChild(createIconImg(brush));
+  const info = document.createElement('div');
+  info.innerHTML = `<strong>Выбрано (${brush.type}):</strong><br><span>${brush.id}</span>`;
+  box.appendChild(info);
+}
+
+function renderLibrary() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const grid = document.getElementById('itemGrid');
+  grid.innerHTML = '';
+
+  let list = [];
+  if (libMode === 'vanilla') {
+    list = state.vanillaItems
+      .filter(i => !q || i.id.toLowerCase().includes(q))
+      .slice(0, 200)
+      .map(i => ({ type: 'vanilla', id: i.id, label: i.id }));
+  } else if (libMode === 'custom') {
+    list = state.customItems
+      .filter(i => !q || i.id.toLowerCase().includes(q) || (i.name || '').toLowerCase().includes(q))
+      .map(i => ({ type: 'custom', id: i.id, label: i.id + ' (' + i.material + ')' }));
+  } else {
+    list = state.workbenches
+      .filter(w => !q || w.id.toLowerCase().includes(q))
+      .map(w => ({ type: 'workbench', id: w.id, label: `${w.id} (${w.width}x${w.height})` }));
+  }
+
+  for (const item of list) {
+    const el = document.createElement('div');
+    el.className = 'lib-item' + (brush.type === item.type && brush.id === item.id ? ' selected' : '');
+    el.title = item.label;
+    el.appendChild(createIconImg(item));
+    if (item.type !== 'vanilla') {
+      const dot = document.createElement('span');
+      dot.className = 'tag-dot';
+      dot.textContent = item.type === 'custom' ? 'C' : 'W';
+      el.appendChild(dot);
+    }
+    el.onclick = () => {
+      brush = { type: item.type, id: item.id, count: 1 };
+      renderBrush();
+      renderLibrary();
+    };
+    grid.appendChild(el);
+  }
+}
+
+function refreshBenchDropdown() {
+  const sel = document.getElementById('recBenchId');
+  sel.innerHTML = '';
+  for (const wb of state.workbenches) {
+    const opt = document.createElement('option');
+    opt.value = wb.id;
+    opt.textContent = `${wb.id} (${wb.width}x${wb.height})`;
+    sel.appendChild(opt);
+  }
+}
+
+function onStationChange() {
+  const st = document.getElementById('recStation').value;
+  const isBench = st === 'workbench';
+  const isCook = ['furnace', 'blast_furnace', 'smoker'].includes(st);
+  const isAnvil = st === 'anvil';
+  const isGrid = st === 'crafting_3x3' || isBench;
+
+  document.getElementById('recBenchWrap').classList.toggle('hidden', !isBench);
+  document.getElementById('recShapelessWrap').classList.toggle('hidden', !isGrid);
+  document.getElementById('recCookTimeWrap').classList.toggle('hidden', !isCook);
+  document.getElementById('recXpWrap').classList.toggle('hidden', !isCook);
+  document.getElementById('recAnvilWrap').classList.toggle('hidden', !isAnvil);
+
+  if (st === 'crafting_3x3') { gridW = 3; gridH = 3; }
+  else if (isBench) {
+    const wb = state.workbenches.find(w => w.id === document.getElementById('recBenchId').value);
+    gridW = wb ? wb.width : 5;
+    gridH = wb ? wb.height : 5;
+  } else if (isAnvil) { gridW = 2; gridH = 1; }
+  else { gridW = 1; gridH = 1; }
+
+  gridSlots = new Array(gridW * gridH).fill(null);
+  renderRecipeGrid();
+}
+
+function renderRecipeGrid() {
+  const el = document.getElementById('recipeGrid');
+  el.style.gridTemplateColumns = `repeat(${gridW}, 54px)`;
+  el.innerHTML = '';
+  for (let i = 0; i < gridW * gridH; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    const ref = gridSlots[i];
+    if (ref) {
+      slot.appendChild(createIconImg(ref));
+      slot.title = `${ref.type}: ${ref.id} x${ref.count}`;
+      if (ref.count > 1) {
+        const c = document.createElement('span');
+        c.className = 'slot-count';
+        c.textContent = ref.count;
+        slot.appendChild(c);
+      }
+    }
+    slot.onclick = () => {
+      gridSlots[i] = { type: brush.type, id: brush.id, count: 1 };
+      renderRecipeGrid();
+    };
+    slot.oncontextmenu = (e) => {
+      e.preventDefault();
+      gridSlots[i] = null;
+      renderRecipeGrid();
+    };
+    el.appendChild(slot);
+  }
+  renderResultSlot();
+}
+
+function renderResultSlot() {
+  const el = document.getElementById('resultSlot');
+  el.innerHTML = '';
+  if (resultRef) {
+    el.appendChild(createIconImg(resultRef));
+    const c = document.createElement('span');
+    c.className = 'slot-count';
+    c.textContent = resultRef.count;
+    el.appendChild(c);
+    el.title = `Результат: ${resultRef.id} x${resultRef.count}`;
+  }
+}
+
+function setResultSlot() {
+  const count = Math.max(1, parseInt(document.getElementById('recResultCount').value || '1', 10));
+  resultRef = { type: brush.type, id: brush.id, count };
+  renderResultSlot();
+}
+
+function clearResultSlot(e) {
+  e.preventDefault();
+  resultRef = null;
+  renderResultSlot();
+}
+
+function updateResultCount() {
+  if (resultRef) {
+    resultRef.count = Math.max(1, parseInt(document.getElementById('recResultCount').value || '1', 10));
+    renderResultSlot();
+  }
+}
+
+function clearRecipeForm() {
+  document.getElementById('recId').value = '';
+  gridSlots = new Array(gridW * gridH).fill(null);
+  resultRef = null;
+  renderRecipeGrid();
+}
+
+async function saveRecipe() {
+  const id = document.getElementById('recId').value.trim();
+  if (!id) return toast('Введите ID рецепта');
+  if (!resultRef) return toast('Задайте предмет результата (кликните по золотому слоту)');
+
+  const st = document.getElementById('recStation').value;
+  const shapeless = document.getElementById('recShapeless').value === 'true';
+  const ingredients = shapeless ? gridSlots.filter(Boolean) : gridSlots.map(s => s || { type: 'vanilla', id: '', count: 0 });
+
+  const body = {
+    id,
+    station: st,
+    workbenchId: st === 'workbench' ? document.getElementById('recBenchId').value : '',
+    shapeless,
+    gridWidth: gridW,
+    gridHeight: gridH,
+    ingredients,
+    result: resultRef,
+    cookingTime: parseInt(document.getElementById('recCookTime').value || '200', 10),
+    experience: parseFloat(document.getElementById('recXp').value || '0.5'),
+    anvilCost: parseInt(document.getElementById('recAnvilCost').value || '5', 10)
+  };
+
+  try {
+    await api('/api/recipes', { method: 'POST', body: JSON.stringify(body) });
+    toast('Рецепт сохранён и применён!');
+    await bootstrap();
+  } catch (e) {
+    toast('Ошибка: ' + e.message);
+  }
+}
+
+function renderRecipesList() {
+  document.getElementById('recipesCount').textContent = state.recipes.length;
+  const list = document.getElementById('recipesList');
+  list.innerHTML = '';
+  for (const r of state.recipes) {
+    const row = document.createElement('div');
+    row.className = 'list-row';
+    const left = document.createElement('div');
+    left.className = 'row-left';
+    if (r.result) left.appendChild(createIconImg(r.result));
+    const stLabel = r.station === 'workbench' ? `Верстак: ${r.workbenchId}` : r.station;
+    left.innerHTML += `<div><strong>${r.id}</strong><div style="font-size:12px;color:#94a3b8">${stLabel} ➜ ${r.result ? r.result.id + ' x' + r.result.count : '?'}</div></div>`;
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-danger';
+    delBtn.textContent = 'Удалить';
+    delBtn.onclick = async () => {
+      await api('/api/recipes?id=' + encodeURIComponent(r.id), { method: 'DELETE' });
+      toast('Рецепт удалён');
+      await bootstrap();
+    };
+    actions.appendChild(delBtn);
+    row.appendChild(left);
+    row.appendChild(actions);
+    list.appendChild(row);
+  }
+}
+
+// === CUSTOM ITEMS ===
+function pickBrushAsMaterial() {
+  if (brush.type === 'vanilla') document.getElementById('ciMat').value = brush.id;
+  else toast('Выберите ванильный материал во вкладке «Ванилла»');
+}
+
+function pickBrushAsBlock() {
+  if (brush.type === 'vanilla') document.getElementById('wbBlock').value = brush.id;
+  else toast('Выберите ванильный блок во вкладке «Ванилла»');
+}
+
+function addEnchantRow(enchId = 'minecraft:sharpness', level = 1) {
+  const wrap = document.getElementById('ciEnchants');
+  const row = document.createElement('div');
+  row.className = 'inline-row-2';
+  const sel = document.createElement('select');
+  for (const e of state.enchantments) {
+    const opt = document.createElement('option');
+    opt.value = e;
+    opt.textContent = e;
+    if (e === enchId) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  const lvl = document.createElement('input');
+  lvl.type = 'number';
+  lvl.min = 1;
+  lvl.max = 255;
+  lvl.value = level;
+  const rm = document.createElement('button');
+  rm.className = 'btn btn-danger';
+  rm.type = 'button';
+  rm.textContent = '✕';
+  rm.onclick = () => row.remove();
+  row.append(sel, lvl, rm);
+  wrap.appendChild(row);
+}
+
+function addAttrRow(attr = 'minecraft:attack_damage', amount = 5, op = 'ADD_VALUE', slot = 'MAINHAND') {
+  const wrap = document.getElementById('ciAttrs');
+  const row = document.createElement('div');
+  row.className = 'inline-row';
+  const sel = document.createElement('select');
+  for (const a of state.attributes) {
+    const opt = document.createElement('option');
+    opt.value = a;
+    opt.textContent = a;
+    if (a === attr) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  const val = document.createElement('input');
+  val.type = 'number';
+  val.step = '0.1';
+  val.value = amount;
+  const opSel = document.createElement('select');
+  ['ADD_VALUE', 'ADD_MULTIPLIED_BASE', 'ADD_MULTIPLIED_TOTAL'].forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o;
+    opt.textContent = o;
+    if (o === op) opt.selected = true;
+    opSel.appendChild(opt);
+  });
+  const slotSel = document.createElement('select');
+  ['MAINHAND', 'OFFHAND', 'HEAD', 'CHEST', 'LEGS', 'FEET', 'ARMOR', 'ANY'].forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s;
+    opt.textContent = s;
+    if (s === slot) opt.selected = true;
+    slotSel.appendChild(opt);
+  });
+  const rm = document.createElement('button');
+  rm.className = 'btn btn-danger';
+  rm.type = 'button';
+  rm.textContent = '✕';
+  rm.onclick = () => row.remove();
+  row.append(sel, val, opSel, slotSel, rm);
+  wrap.appendChild(row);
+}
+
+function resetItemForm() {
+  document.getElementById('ciId').value = '';
+  document.getElementById('ciMat').value = 'minecraft:diamond_sword';
+  document.getElementById('ciName').value = '';
+  document.getElementById('ciLore').value = '';
+  document.getElementById('ciCmd').value = '';
+  document.getElementById('ciStack').value = '';
+  document.getElementById('ciGlint').value = 'default';
+  document.getElementById('ciUnbreakable').value = 'false';
+  document.getElementById('ciEnchants').innerHTML = '';
+  document.getElementById('ciAttrs').innerHTML = '';
+}
+
+async function saveCustomItem() {
+  const id = document.getElementById('ciId').value.trim();
+  if (!id) return toast('Введите ID предмета');
+
+  const enchantments = {};
+  document.querySelectorAll('#ciEnchants .inline-row-2').forEach(r => {
+    const k = r.children[0].value;
+    const v = parseInt(r.children[1].value || '1', 10);
+    if (k && v > 0) enchantments[k] = v;
+  });
+
+  const attributes = [];
+  document.querySelectorAll('#ciAttrs .inline-row').forEach(r => {
+    attributes.push({
+      attribute: r.children[0].value,
+      amount: parseFloat(r.children[1].value || '0'),
+      operation: r.children[2].value,
+      slot: r.children[3].value
+    });
+  });
+
+  const glintVal = document.getElementById('ciGlint').value;
+  const cmdRaw = document.getElementById('ciCmd').value.trim();
+  const stackRaw = document.getElementById('ciStack').value.trim();
+  const loreRaw = document.getElementById('ciLore').value;
+
+  const body = {
+    id,
+    material: document.getElementById('ciMat').value.trim() || 'minecraft:diamond',
+    name: document.getElementById('ciName').value,
+    lore: loreRaw ? loreRaw.split('\n') : [],
+    enchantments,
+    attributes,
+    unbreakable: document.getElementById('ciUnbreakable').value === 'true',
+    glint: glintVal === 'default' ? null : (glintVal === 'true'),
+    customModelData: cmdRaw ? parseInt(cmdRaw, 10) : null,
+    maxStackSize: stackRaw ? parseInt(stackRaw, 10) : null
+  };
+
+  try {
+    await api('/api/items', { method: 'POST', body: JSON.stringify(body) });
+    toast('Предмет сохранён!');
+    await bootstrap();
+  } catch (e) {
+    toast('Ошибка: ' + e.message);
+  }
+}
+
+function renderCustomItemsList() {
+  document.getElementById('customItemsCount').textContent = state.customItems.length;
+  const list = document.getElementById('customItemsList');
+  list.innerHTML = '';
+  for (const item of state.customItems) {
+    const row = document.createElement('div');
+    row.className = 'list-row';
+    const left = document.createElement('div');
+    left.className = 'row-left';
+    left.appendChild(createIconImg({ type: 'custom', id: item.id }));
+    left.innerHTML += `<div><strong>${item.id}</strong><div style="font-size:12px;color:#94a3b8">${item.material} • ${item.name || '(без имени)'}</div></div>`;
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn btn-secondary';
+    editBtn.textContent = 'Изменить';
+    editBtn.onclick = () => {
+      resetItemForm();
+      document.getElementById('ciId').value = item.id;
+      document.getElementById('ciMat').value = item.material;
+      document.getElementById('ciName').value = item.name || '';
+      document.getElementById('ciLore').value = (item.lore || []).join('\n');
+      document.getElementById('ciCmd').value = item.customModelData ?? '';
+      document.getElementById('ciStack').value = item.maxStackSize ?? '';
+      document.getElementById('ciGlint').value = item.glint === null || item.glint === undefined ? 'default' : String(item.glint);
+      document.getElementById('ciUnbreakable').value = String(!!item.unbreakable);
+      Object.entries(item.enchantments || {}).forEach(([k, v]) => addEnchantRow(k, v));
+      (item.attributes || []).forEach(a => addAttrRow(a.attribute, a.amount, a.operation, a.slot));
+    };
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-danger';
+    delBtn.textContent = 'Удалить';
+    delBtn.onclick = async () => {
+      await api('/api/items?id=' + encodeURIComponent(item.id), { method: 'DELETE' });
+      toast('Предмет удалён');
+      await bootstrap();
+    };
+    actions.append(editBtn, delBtn);
+    row.append(left, actions);
+    list.appendChild(row);
+  }
+}
+
+// === WORKBENCHES ===
+function resetWorkbenchForm() {
+  document.getElementById('wbId').value = '';
+  document.getElementById('wbName').value = '';
+  document.getElementById('wbBlock').value = 'minecraft:crafting_table';
+  document.getElementById('wbWidth').value = 5;
+  document.getElementById('wbHeight').value = 5;
+  document.getElementById('wbGlint').value = 'true';
+  document.getElementById('wbLore').value = '';
+}
+
+async function saveWorkbench() {
+  const id = document.getElementById('wbId').value.trim();
+  if (!id) return toast('Введите ID верстака');
+  const loreRaw = document.getElementById('wbLore').value;
+  const body = {
+    id,
+    name: document.getElementById('wbName').value || id,
+    block: document.getElementById('wbBlock').value.trim() || 'minecraft:crafting_table',
+    width: parseInt(document.getElementById('wbWidth').value || '5', 10),
+    height: parseInt(document.getElementById('wbHeight').value || '5', 10),
+    glint: document.getElementById('wbGlint').value === 'true',
+    lore: loreRaw ? loreRaw.split('\n') : []
+  };
+  try {
+    await api('/api/workbenches', { method: 'POST', body: JSON.stringify(body) });
+    toast('Верстак сохранён!');
+    await bootstrap();
+  } catch (e) {
+    toast('Ошибка: ' + e.message);
+  }
+}
+
+function renderWorkbenchesList() {
+  document.getElementById('workbenchesCount').textContent = state.workbenches.length;
+  const list = document.getElementById('workbenchesList');
+  list.innerHTML = '';
+  for (const wb of state.workbenches) {
+    const row = document.createElement('div');
+    row.className = 'list-row';
+    const left = document.createElement('div');
+    left.className = 'row-left';
+    left.appendChild(createIconImg({ type: 'workbench', id: wb.id }));
+    left.innerHTML += `<div><strong>${wb.id}</strong> (${wb.width}x${wb.height})<div style="font-size:12px;color:#94a3b8">${wb.block}</div></div>`;
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-danger';
+    delBtn.textContent = 'Удалить';
+    delBtn.onclick = async () => {
+      await api('/api/workbenches?id=' + encodeURIComponent(wb.id), { method: 'DELETE' });
+      toast('Верстак удалён');
+      await bootstrap();
+    };
+    actions.appendChild(delBtn);
+    row.append(left, actions);
+    list.appendChild(row);
+  }
+}
+
+async function reloadServer() {
+  try {
+    const res = await api('/api/reload', { method: 'POST' });
+    toast('Крафты обновлены на сервере! Всего рецептов: ' + res.recipesCount);
+  } catch (e) {
+    toast('Ошибка: ' + e.message);
+  }
+}
+
+bootstrap();
+</script>
+</body>
+</html>
