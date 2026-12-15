@@ -1,5 +1,6 @@
 package com.grwm;
 
+import com.grwm.boss.BossManager;
 import com.grwm.config.GrwmConfig;
 import com.grwm.craft.CraftModels;
 import com.grwm.craft.CraftStorage;
@@ -11,6 +12,7 @@ import com.grwm.enchants.AncientLootManager;
 import com.grwm.enchants.AxeEnchantManager;
 import com.grwm.enchants.PickaxeEnchantManager;
 import com.grwm.enchants.SwordEnchantManager;
+import com.grwm.events.EventManager;
 import com.grwm.feature.ArmorStandManager;
 import com.grwm.feature.ChatManager;
 import com.grwm.feature.EmojiManager;
@@ -19,6 +21,7 @@ import com.grwm.feature.LayManager;
 import com.grwm.feature.SitManager;
 import com.grwm.feature.TabManager;
 import com.grwm.fletching.FletchingTableManager;
+import com.grwm.mobs.AdaptiveMobManager;
 import com.grwm.util.TextFormatter;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -44,7 +47,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.5.0-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.6.0-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -59,6 +62,9 @@ public class GrwmMod implements DedicatedServerModInitializer {
         PickaxeEnchantManager.register();
         AxeEnchantManager.register();
         SwordEnchantManager.register();
+        BossManager.register();
+        AdaptiveMobManager.register();
+        EventManager.register();
 
         registerCommands();
     }
@@ -210,7 +216,46 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                         true
                                 );
                                 return 1;
-                            })));
+                            }))
+                    .then(Commands.literal("boss")
+                            .then(Commands.literal("spawn")
+                                    .then(Commands.literal("leviathan")
+                                            .executes(ctx -> {
+                                                ServerPlayer admin = ctx.getSource().getPlayerOrException();
+                                                BossManager.spawnLeviathan(admin.level(), admin.position().add(0.0, 2.0, 0.0));
+                                                ctx.getSource().sendSuccess(
+                                                        () -> TextFormatter.format("&b[GRWM] Левиафан призван!"),
+                                                        true
+                                                );
+                                                return 1;
+                                            }))))
+                    .then(Commands.literal("event")
+                            .then(Commands.literal("start")
+                                    .then(Commands.literal("blood_moon")
+                                            .executes(ctx -> {
+                                                EventManager.startBloodMoon(ctx.getSource().getServer(), true);
+                                                return 1;
+                                            }))
+                                    .then(Commands.literal("meteor")
+                                            .executes(ctx -> {
+                                                var pos = EventManager.spawnMeteor(ctx.getSource().getServer());
+                                                if (pos != null) {
+                                                    ctx.getSource().sendSuccess(
+                                                            () -> TextFormatter.format("&a[GRWM] Метеорит призван на " + pos.getX() + " " + pos.getY() + " " + pos.getZ()),
+                                                            true
+                                                    );
+                                                }
+                                                return 1;
+                                            })))
+                            .then(Commands.literal("stop")
+                                    .executes(ctx -> {
+                                        EventManager.stopBloodMoon(ctx.getSource().getServer(), true);
+                                        ctx.getSource().sendSuccess(
+                                                () -> TextFormatter.format("&7[GRWM] Активные ивенты остановлены."),
+                                                true
+                                        );
+                                        return 1;
+                                    }))));
         });
     }
 }

@@ -51,6 +51,9 @@ public class GrwmConfig {
     public CraftsConfig crafts;
     public FletchingConfig fletching;
     public AncientEnchantsConfig ancientEnchants;
+    public MobsConfig mobs;
+    public BossesConfig bosses;
+    public EventsConfig events;
 
     public static class ModulesConfig {
         public String sit = "enable";
@@ -65,6 +68,9 @@ public class GrwmConfig {
         public String crafts = "enable";
         public String fletching = "enable";
         public String ancientEnchants = "enable";
+        public String adaptiveMobs = "enable";
+        public String bosses = "enable";
+        public String events = "enable";
 
         public static boolean isOn(String value) {
             if (value == null) return true;
@@ -86,6 +92,43 @@ public class GrwmConfig {
         public double reaperHeadChance = 0.05;
         public double reaperXpMultiplier = 1.25;
         public int anvilTierBaseXp = 15; // lvl 1 = 15, lvl 2 = 30 (x2), lvl 3 = 60 (x2)
+    }
+
+    public static class MobsConfig {
+        public boolean enabled = true;
+        public double maxHealthBonus = 0.45;  // up to +45% HP near maxed players
+        public double maxDamageBonus = 0.30;  // up to +30% damage near maxed players
+        public double eliteSpawnChance = 0.10;
+        public int eliteMinPlayerPower = 40;
+        public double eliteAncientBookChance = 0.04;
+    }
+
+    public static class BossesConfig {
+        public boolean enabled = true;
+        public double playerScanRadius = 128.0;
+        public double healthScalePerExtraPlayer = 0.40;
+        public double damageScalePerExtraPlayer = 0.10;
+        public double leviathanBaseHealth = 450.0;
+        public double leviathanBaseDamage = 11.0;
+        public double leviathanScale = 2.2;
+        public int leviathanRitualTicks = 60; // 3 seconds boiling water
+        public float leviathanBoilDamage = 1.5f;
+        public int leviathanUpgradeAnvilCost = 10;
+        public double leviathanArmorResistPerPoint = 0.012; // 1.2% per armor point
+        public double leviathanArmorProcPerPoint = 0.015;   // 1.5% per armor point
+        public float leviathanThornsDamage = 3.0f;
+        public int leviathanSlownessTicks = 200; // 10 seconds
+    }
+
+    public static class EventsConfig {
+        public boolean enabled = true;
+        public boolean bloodMoonEnabled = true;
+        public double bloodMoonChance = 0.10; // 10% chance at sunset
+        public double bloodMoonXpMultiplier = 2.0;
+        public boolean meteorEnabled = true;
+        public int meteorIntervalMinutes = 120;
+        public int meteorMinOnlinePlayers = 2;
+        public int meteorMaxDistanceFromSpawn = 1500;
     }
 
     public static class SitConfig {
@@ -312,6 +355,9 @@ public class GrwmConfig {
         cfg.crafts = loadSection("crafts.json", CraftsConfig.class, CraftsConfig::new);
         cfg.fletching = loadSection("fletching.json", FletchingConfig.class, FletchingConfig::new);
         cfg.ancientEnchants = loadSection("ancient_enchants.json", AncientEnchantsConfig.class, AncientEnchantsConfig::new);
+        cfg.mobs = loadSection("mobs.json", MobsConfig.class, MobsConfig::new);
+        cfg.bosses = loadSection("bosses.json", BossesConfig.class, BossesConfig::new);
+        cfg.events = loadSection("events.json", EventsConfig.class, EventsConfig::new);
 
         cfg.normalize();
         cfg.applyModuleToggles();
@@ -332,6 +378,9 @@ public class GrwmConfig {
         if (!ModulesConfig.isOn(modules.crafts)) crafts.enabled = false;
         if (!ModulesConfig.isOn(modules.fletching)) fletching.enabled = false;
         if (!ModulesConfig.isOn(modules.ancientEnchants)) ancientEnchants.enabled = false;
+        if (!ModulesConfig.isOn(modules.adaptiveMobs)) mobs.enabled = false;
+        if (!ModulesConfig.isOn(modules.bosses)) bosses.enabled = false;
+        if (!ModulesConfig.isOn(modules.events)) events.enabled = false;
     }
 
     private void normalize() {
@@ -375,6 +424,9 @@ public class GrwmConfig {
         saveSection("crafts.json", crafts);
         saveSection("fletching.json", fletching);
         saveSection("ancient_enchants.json", ancientEnchants);
+        saveSection("mobs.json", mobs);
+        saveSection("bosses.json", bosses);
+        saveSection("events.json", events);
     }
 
     private static <T> T loadSection(String fileName, Class<T> type, Supplier<T> defaultSupplier) {
