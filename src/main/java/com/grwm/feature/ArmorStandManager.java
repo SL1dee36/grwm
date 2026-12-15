@@ -51,13 +51,13 @@ public final class ArmorStandManager {
                 return InteractionResult.PASS;
             }
 
-            ArmorStandDialogEditor.open(serverPlayer, stand, ArmorStandDialogEditor.Part.HEAD);
+            ArmorStandChatEditor.open(serverPlayer, stand, ArmorStandChatEditor.Part.HEAD);
             return InteractionResult.SUCCESS;
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                ArmorStandDialogEditor.clearSession(handler.getPlayer().getUUID()));
+                ArmorStandChatEditor.clearSession(handler.getPlayer().getUUID()));
 
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> ArmorStandDialogEditor.clearAll());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> ArmorStandChatEditor.clearAll());
     }
 }

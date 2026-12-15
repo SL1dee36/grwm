@@ -25,7 +25,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         config = GrwmConfig.load();
-        LOGGER.info("Initializing GRWM Server Mod 1.1.1-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.1.2-26.4");
 
         SitManager.register();
         LayManager.register();

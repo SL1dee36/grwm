@@ -1,6 +1,6 @@
 package com.grwm.mixin;
 
-import com.grwm.feature.ArmorStandDialogEditor;
+import com.grwm.feature.ArmorStandChatEditor;
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
@@ -25,7 +25,7 @@ public abstract class ServerCustomClickMixin {
         }
         if ((Object) this instanceof ServerGamePacketListenerImpl gameListener) {
             this.server.execute(() ->
-                    ArmorStandDialogEditor.handleCustomClick(gameListener.player, packet.id(), packet.payload())
+                    ArmorStandChatEditor.handleCustomClick(gameListener.player, packet.id(), packet.payload())
             );
             ci.cancel();
         }
