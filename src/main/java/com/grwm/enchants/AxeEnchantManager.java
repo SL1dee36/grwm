@@ -50,28 +50,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Axe Ancient Enchantments:
- * - Lumberjack (grwm:lumberjack): breaks connected logs top-to-bottom gradually (2 ticks/block), respects Shift
+ * - Lumberjack (grwm:lumberjack): chopping a log without Shift breaks the HIGHEST connected log instead
+ *   (one block per chop, top-to-bottom, without breaking the whole tree at once); Shift = normal axe
  * - Silkworm (grwm:silkworm): Shift+RMB on stripped log/wood restores bark using stick or bonemeal + 2 durability
  * - Executioner (grwm:executioner 1-3): crit applies Weakness, extra armor damage, shield disable, lvl3 mob stun
  * - Tomahawk (grwm:tomahawk): Shift+RMB throws axe up to 15 blocks, 75% base damage, Loyalty returns immediately
  */
 public final class AxeEnchantManager {
-    private static final List<TreeTask> TREE_TASKS = new CopyOnWriteArrayList<>();
     private static final List<ThrownTomahawk> THROWN_AXES = new CopyOnWriteArrayList<>();
-
-    private static final class TreeTask {
-        final ServerLevel level;
-        final UUID playerId;
-        final List<BlockPos> logs; // sorted top-to-bottom
-        int index = 0;
-        int tickCooldown = 0;
-
-        TreeTask(ServerLevel level, UUID playerId, List<BlockPos> logs) {
-            this.level = level;
-            this.playerId = playerId;
-            this.logs = logs;
-        }
-    }
 
     private static final class ThrownTomahawk {
         final ServerLevel level;
@@ -105,25 +91,43 @@ public final class AxeEnchantManager {
     }
 
     public static void register() {
-        // 1. Lumberjack: top-to-bottom gradual tree felling when NOT sneaking
-        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+        // 1. Lumberjack: when breaking a log without Shift, break the HIGHEST connected log instead (1 block per chop)
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             if (world.isClientSide() || !(world instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer sp)) {
-                return;
+                return true;
             }
-            if (!GrwmMod.getConfig().ancientEnchants.enabled || sp.isShiftKeyDown()) return;
-            if (!state.is(BlockTags.LOGS)) return;
+            if (!GrwmMod.getConfig().ancientEnchants.enabled || sp.isShiftKeyDown()) return true;
+            if (!state.is(BlockTags.LOGS)) return true;
 
             ItemStack tool = sp.getMainHandItem();
             if (AncientEnchantments.getLevel(tool, serverLevel.registryAccess(), AncientEnchantments.LUMBERJACK) <= 0) {
-                return;
+                return true;
             }
 
             List<BlockPos> connected = collectTreeLogs(serverLevel, pos, GrwmMod.getConfig().ancientEnchants.lumberjackMaxLogs);
-            if (!connected.isEmpty()) {
-                // Sort top-to-bottom so it fells from the crown downward!
-                connected.sort((a, b) -> Integer.compare(b.getY(), a.getY()));
-                TREE_TASKS.add(new TreeTask(serverLevel, sp.getUUID(), connected));
+            if (connected.isEmpty()) {
+                return true; // No logs above — break the bottom log normally
             }
+
+            // Pick the highest connected log (and farthest horizontally on tie)
+            BlockPos highest = connected.get(0);
+            for (BlockPos candidate : connected) {
+                if (candidate.getY() > highest.getY()
+                        || (candidate.getY() == highest.getY() && candidate.distSqr(pos) > highest.distSqr(pos))) {
+                    highest = candidate;
+                }
+            }
+
+            if (!sp.mayInteract(serverLevel, highest)) {
+                return true;
+            }
+
+            // Break ONLY that top log, keep the bottom log intact for the next chop
+            serverLevel.destroyBlock(highest, !sp.getAbilities().instabuild, sp);
+            if (!sp.getAbilities().instabuild) {
+                tool.hurtAndBreak(1, sp, EquipmentSlot.MAINHAND);
+            }
+            return false;
         });
 
         // 2. Silkworm: Shift + RMB on stripped log/wood restores bark
@@ -264,52 +268,18 @@ public final class AxeEnchantManager {
             return InteractionResult.SUCCESS;
         });
 
-        // Tick tree felling tasks & flying tomahawks
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            tickTreeTasks(server);
-            tickTomahawks(server);
-        });
+        // Tick flying tomahawks
+        ServerTickEvents.END_SERVER_TICK.register(AxeEnchantManager::tickTomahawks);
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             for (ThrownTomahawk t : THROWN_AXES) {
                 if (t.visual.isAlive()) t.visual.discard();
-                t.level.addFreshEntity(new ItemEntity(t.level, t.pos.x, t.pos.y, t.pos.z, t.axeStack));
-            }
-            THROWN_AXES.clear();
-            TREE_TASKS.clear();
-        });
-    }
-
-    private static void tickTreeTasks(net.minecraft.server.MinecraftServer server) {
-        if (TREE_TASKS.isEmpty()) return;
-        Iterator<TreeTask> it = TREE_TASKS.iterator();
-        while (it.hasNext()) {
-            TreeTask task = it.next();
-            if (task.tickCooldown > 0) {
-                task.tickCooldown--;
-                continue;
-            }
-            ServerPlayer player = server.getPlayerList().getPlayer(task.playerId);
-            if (player == null || player.isRemoved() || task.index >= task.logs.size()) {
-                TREE_TASKS.remove(task);
-                continue;
-            }
-            ItemStack tool = player.getMainHandItem();
-            if (!player.getAbilities().instabuild && (tool.isEmpty() || tool.getMaxDamage() - tool.getDamageValue() <= 1)) {
-                TREE_TASKS.remove(task);
-                continue;
-            }
-
-            BlockPos logPos = task.logs.get(task.index++);
-            BlockState logState = task.level.getBlockState(logPos);
-            if (logState.is(BlockTags.LOGS) && player.mayInteract(task.level, logPos)) {
-                task.level.destroyBlock(logPos, !player.getAbilities().instabuild, player);
-                if (!player.getAbilities().instabuild) {
-                    tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+                if (!t.fromCreative) {
+                    t.level.addFreshEntity(new ItemEntity(t.level, t.pos.x, t.pos.y, t.pos.z, t.axeStack));
                 }
             }
-            task.tickCooldown = 1; // 1 log every 2 ticks
-        }
+            THROWN_AXES.clear();
+        });
     }
 
     private static void tickTomahawks(net.minecraft.server.MinecraftServer server) {
