@@ -140,7 +140,7 @@ public final class BossManager {
 
             ACTIVE_RITUALS.add(new RitualTask(serverLevel, pos, frame, cfg.leviathanRitualTicks));
             serverLevel.playSound(null, pos, SoundEvents.CONDUIT_ACTIVATE, SoundSource.BLOCKS, 1.5f, 0.6f);
-            broadcastNearby(serverLevel, pos, 128.0, "&b&l☠ Вода вокруг проводника начинает стремительно вскипать...");
+            broadcastNearby(serverLevel, pos, 128.0, "&b☠ Вода вокруг проводника начинает стремительно вскипать...");
             return InteractionResult.SUCCESS;
         });
 
@@ -260,7 +260,7 @@ public final class BossManager {
 
         ACTIVE_LEVIATHANS.put(boss.getUUID(), new LeviathanState(boss, level, nearbyPlayers));
         broadcastNearby(level, BlockPos.containing(pos), 256.0,
-                "<gradient:#06B6D4:#A855F7>&l☠ Пробудился Левиафан!</gradient> &7Усилен под &b" + nearbyPlayers + " &7игроков.");
+                "&b☠ Пробудился Левиафан! &7Усилен под &b" + nearbyPlayers + " &7игроков.");
         return boss;
     }
 
@@ -361,7 +361,7 @@ public final class BossManager {
             if (!st.phase2Triggered && boss.getHealth() <= boss.getMaxHealth() * 0.5f) {
                 st.phase2Triggered = true;
                 boss.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 120, 1));
-                broadcastNearby(st.level, boss.blockPosition(), 128.0, "&b&l☠ Левиафан впадает в ярость глубин и призывает стражей!");
+                broadcastNearby(st.level, boss.blockPosition(), 128.0, "&b☠ Левиафан впадает в ярость глубин и призывает стражей!");
                 for (int i = 0; i < 3; i++) {
                     Guardian g = new Guardian(EntityTypes.GUARDIAN, st.level);
                     g.setPos(boss.getX() + (i - 1) * 3.0, boss.getY() + 1.0, boss.getZ() + (i - 1) * 2.0);

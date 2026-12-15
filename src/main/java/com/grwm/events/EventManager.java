@@ -154,7 +154,7 @@ public final class EventManager {
         }
         bloodMoonBar = new ServerBossEvent(
                 UUID.randomUUID(),
-                TextFormatter.formatNoItalic("&4&lКровавая луна &7— мобы усилены, x2 опыт"),
+                TextFormatter.formatNoItalic("&cКровавая луна &7- мобы усилены, x2 опыт"),
                 BossEvent.BossBarColor.RED,
                 BossEvent.BossBarOverlay.NOTCHED_10
         );
@@ -163,7 +163,7 @@ public final class EventManager {
 
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             bloodMoonBar.addPlayer(p);
-            p.sendSystemMessage(TextFormatter.format("&4&l[Ивент] &cВзошла Кровавая луна! Мобы стали опаснее, сон недоступен, опыт увеличен вдвое!"));
+            p.sendSystemMessage(TextFormatter.format("&4[Ивент] &cВзошла Кровавая луна! Мобы стали опаснее, сон недоступен, опыт увеличен вдвое!"));
             overworld.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.AMBIENT, 0.7f, 0.6f);
         }
     }
@@ -177,7 +177,7 @@ public final class EventManager {
         }
         if (announce && server != null) {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(TextFormatter.format("&e&l[Ивент] &aКровавая луна отступила. Наступает рассвет."));
+                p.sendSystemMessage(TextFormatter.format("&e[Ивент] &aКровавая луна отступила. Наступает рассвет."));
             }
         }
     }
@@ -260,7 +260,7 @@ public final class EventManager {
 
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.sendSystemMessage(TextFormatter.format(
-                    "&#F97316&l[Метеорит] &fУпал метеорит с редким лутом на координатах: &#FACC15X: " + x + ", Y: " + y + ", Z: " + z));
+                    "&6[Метеорит] &fУпал метеорит с редким лутом на координатах: &eX: " + x + ", Y: " + y + ", Z: " + z));
         }
 
         return impact;

@@ -187,7 +187,7 @@ public final class AdaptiveMobManager {
         if (mob instanceof Zombie) {
             mob.addTag(TAG_ELITE);
             mob.addTag(TAG_BERSERKER);
-            mob.setCustomName(TextFormatter.formatNoItalic("&#EF4444&lЗомби-берсерк"));
+            mob.setCustomName(TextFormatter.formatNoItalic("&cЗомби-берсерк"));
             mob.setCustomNameVisible(true);
             scaleAttribute(mob, Attributes.MAX_HEALTH, 1.35, true);
             scaleAttribute(mob, Attributes.ATTACK_DAMAGE, 1.25, false);
@@ -197,21 +197,21 @@ public final class AdaptiveMobManager {
         } else if (mob instanceof Skeleton) {
             mob.addTag(TAG_ELITE);
             mob.addTag(TAG_FROST);
-            mob.setCustomName(TextFormatter.formatNoItalic("&#38BDF8&lМорозный скелет"));
+            mob.setCustomName(TextFormatter.formatNoItalic("&bМорозный скелет"));
             mob.setCustomNameVisible(true);
             scaleAttribute(mob, Attributes.MAX_HEALTH, 1.30, true);
             mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
         } else if (mob instanceof Spider) {
             mob.addTag(TAG_ELITE);
             mob.addTag(TAG_WEB);
-            mob.setCustomName(TextFormatter.formatNoItalic("&#A855F7&lПаук-ловец"));
+            mob.setCustomName(TextFormatter.formatNoItalic("&dПаук-ловец"));
             mob.setCustomNameVisible(true);
             scaleAttribute(mob, Attributes.MAX_HEALTH, 1.30, true);
             scaleAttribute(mob, Attributes.MOVEMENT_SPEED, 1.15, false);
         } else if (mob instanceof Creeper) {
             mob.addTag(TAG_ELITE);
             mob.addTag(TAG_CHARGER);
-            mob.setCustomName(TextFormatter.formatNoItalic("&#FACC15&lКрипер-штурмовик"));
+            mob.setCustomName(TextFormatter.formatNoItalic("&eКрипер-штурмовик"));
             mob.setCustomNameVisible(true);
             scaleAttribute(mob, Attributes.MAX_HEALTH, 1.25, true);
             scaleAttribute(mob, Attributes.MOVEMENT_SPEED, 1.20, false);
