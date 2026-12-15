@@ -48,6 +48,7 @@ public class GrwmConfig {
     public MotdConfig motd;
     public ArmorStandConfig armorStand;
     public CraftsConfig crafts;
+    public FletchingConfig fletching;
 
     public static class SitConfig {
         public boolean enabled = true;
@@ -236,6 +237,28 @@ public class GrwmConfig {
         public String iconCdnBase = "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures";
     }
 
+    public static class FletchingConfig {
+        public boolean enabled = true;
+        public String guiTitle = "&8Стол лучника • Улучшение лука";
+        // Steep XP level cost scaling: baseCost + existingEnchantCount * perExistingEnchant + totalEnchantLevels * perExistingLevel + nextLevel * perTargetLevel
+        public int baseXpCost = 25;
+        public int perExistingEnchantCost = 10;
+        public int perExistingLevelCost = 6;
+        public int perTargetLevelCost = 12;
+
+        // Combat parameters
+        public double lightningChanceLevel1 = 0.5;
+        public double lightningChanceLevel2 = 1.0;
+        public float accuracySpeedBonusPerLevel = 0.15f;
+        public int frostTicksBase = 160;
+        public int frostTicksPerLevel = 100;
+        public int frostSlownessDurationTicks = 100;
+
+        // World loot generation for enchanted books
+        public boolean generateBooksInLoot = true;
+        public float lootBookChance = 0.12f;
+    }
+
     public static GrwmConfig load() {
         GrwmConfig cfg = new GrwmConfig();
         cfg.sit = loadSection("sit.json", SitConfig.class, SitConfig::new);
@@ -248,6 +271,7 @@ public class GrwmConfig {
         cfg.motd = loadSection("motd.json", MotdConfig.class, MotdConfig::new);
         cfg.armorStand = loadSection("armorstand.json", ArmorStandConfig.class, ArmorStandConfig::new);
         cfg.crafts = loadSection("crafts.json", CraftsConfig.class, CraftsConfig::new);
+        cfg.fletching = loadSection("fletching.json", FletchingConfig.class, FletchingConfig::new);
 
         cfg.normalize();
         cfg.saveAll();
@@ -292,6 +316,7 @@ public class GrwmConfig {
         saveSection("motd.json", motd);
         saveSection("armorstand.json", armorStand);
         saveSection("crafts.json", crafts);
+        saveSection("fletching.json", fletching);
     }
 
     private static <T> T loadSection(String fileName, Class<T> type, Supplier<T> defaultSupplier) {

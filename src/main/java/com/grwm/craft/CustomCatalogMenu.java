@@ -1,5 +1,6 @@
 package com.grwm.craft;
 
+import com.grwm.fletching.BowEnchantments;
 import com.grwm.util.TextFormatter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -42,6 +43,9 @@ public class CustomCatalogMenu extends ChestMenu {
         }
         for (CraftModels.CustomItemDef item : CraftStorage.getItems()) {
             entries.add(CustomItemFactory.buildCustomItem(item, 1, player.registryAccess()));
+        }
+        for (BowEnchantments.BowEnchantDef ench : BowEnchantments.ALL) {
+            entries.add(BowEnchantments.createEnchantedBook(player.registryAccess(), ench.key(), ench.maxLevel()));
         }
 
         player.openMenu(new SimpleMenuProvider(

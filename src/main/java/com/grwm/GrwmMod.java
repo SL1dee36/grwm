@@ -14,6 +14,7 @@ import com.grwm.feature.ItemFrameManager;
 import com.grwm.feature.LayManager;
 import com.grwm.feature.SitManager;
 import com.grwm.feature.TabManager;
+import com.grwm.fletching.FletchingTableManager;
 import com.grwm.util.TextFormatter;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -39,7 +40,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.3.0-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.4.0-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -49,6 +50,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
         ItemFrameManager.register();
         CustomWorkbenchManager.register();
         CraftWebServer.register();
+        FletchingTableManager.register();
 
         registerCommands();
     }

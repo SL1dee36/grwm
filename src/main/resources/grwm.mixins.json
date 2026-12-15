@@ -14,7 +14,9 @@
     "ItemFrameRevealMixin",
     "CraftingMenuCustomMixin",
     "AnvilMenuCustomMixin",
-    "RecipeManagerCustomMixin"
+    "RecipeManagerCustomMixin",
+    "BowAccuracyMixin",
+    "ArrowBowEnchantMixin"
   ],
   "injectors": {
     "defaultRequire": 1

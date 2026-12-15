@@ -27,12 +27,11 @@ import net.minecraft.world.item.crafting.SmokingRecipe;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
@@ -41,9 +40,13 @@ import java.util.Optional;
 
 @Mixin(RecipeManager.class)
 public abstract class RecipeManagerCustomMixin {
-    @Shadow
-    @Final
-    private HolderLookup.Provider registries;
+    @Unique
+    private HolderLookup.Provider grwm$registries;
+
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void grwm$captureRegistries(HolderLookup.Provider registries, CallbackInfo ci) {
+        this.grwm$registries = registries;
+    }
 
     @SuppressWarnings("unchecked")
     @Inject(
@@ -121,8 +124,8 @@ public abstract class RecipeManagerCustomMixin {
         List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> merged = new ArrayList<>(original.entries());
 
         for (CraftModels.CustomRecipeDef def : customList) {
-            ItemStack inStack = CustomItemFactory.buildFromRef(def.ingredients.get(0), this.registries);
-            ItemStack outStack = CustomItemFactory.buildFromRef(def.result, this.registries);
+            ItemStack inStack = CustomItemFactory.buildFromRef(def.ingredients.get(0), this.grwm$registries);
+            ItemStack outStack = CustomItemFactory.buildFromRef(def.result, this.grwm$registries);
             if (inStack.isEmpty() || outStack.isEmpty()) continue;
 
             Ingredient ing = Ingredient.of(inStack.getItem());

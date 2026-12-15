@@ -1,0 +1,21 @@
+{
+  "anvil_cost": 8,
+  "description": {
+    "text": "Молниеносность"
+  },
+  "effects": {},
+  "max_cost": {
+    "base": 70,
+    "per_level_above_first": 20
+  },
+  "max_level": 2,
+  "min_cost": {
+    "base": 30,
+    "per_level_above_first": 15
+  },
+  "slots": [
+    "mainhand"
+  ],
+  "supported_items": "#minecraft:enchantable/bow",
+  "weight": 1
+}
