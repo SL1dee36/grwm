@@ -80,12 +80,15 @@ public final class AxeEnchantManager {
         final Display.ItemDisplay visual;
         final Vec3 velocity;
         final boolean hasLoyalty;
+        final boolean fromCreative;
         final float damage;
         Vec3 pos;
         double distanceTraveled = 0.0;
         int ticksAlive = 0;
+        boolean stuck = false;
+        int stuckTicks = 0;
 
-        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeStack, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, boolean hasLoyalty, float damage) {
+        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeStack, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, boolean hasLoyalty, boolean fromCreative, float damage) {
             this.level = level;
             this.ownerId = ownerId;
             this.axeStack = axeStack;
@@ -93,6 +96,7 @@ public final class AxeEnchantManager {
             this.pos = pos;
             this.velocity = velocity;
             this.hasLoyalty = hasLoyalty;
+            this.fromCreative = fromCreative;
             this.damage = damage;
         }
     }
@@ -238,15 +242,16 @@ public final class AxeEnchantManager {
 
             ServerLevel serverLevel = (ServerLevel) world;
             boolean loyalty = AncientEnchantments.getLevel(axe, world.registryAccess(), Enchantments.LOYALTY) > 0;
+            boolean creative = sp.getAbilities().instabuild;
             float dmg = computeAxeThrowDamage(axe);
 
             ItemStack thrownCopy = axe.copy();
-            if (!sp.getAbilities().instabuild) {
+            if (!creative) {
                 sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             }
 
-            Vec3 start = sp.getEyePosition().add(sp.getLookAngle().scale(0.6));
-            Vec3 vel = sp.getLookAngle().normalize().scale(1.25);
+            Vec3 start = sp.getEyePosition();
+            Vec3 vel = sp.getLookAngle().normalize().scale(1.15);
 
             Display.ItemDisplay visual = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, serverLevel);
             visual.setPos(start.x, start.y, start.z);
@@ -254,7 +259,7 @@ public final class AxeEnchantManager {
             visual.setItemStack(thrownCopy.copy());
             serverLevel.addFreshEntity(visual);
 
-            THROWN_AXES.add(new ThrownTomahawk(serverLevel, sp.getUUID(), thrownCopy, visual, start, vel, loyalty, dmg));
+            THROWN_AXES.add(new ThrownTomahawk(serverLevel, sp.getUUID(), thrownCopy, visual, start, vel, loyalty, creative, dmg));
             serverLevel.playSound(null, sp.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.8f, 1.2f);
             return InteractionResult.SUCCESS;
         });
@@ -311,21 +316,39 @@ public final class AxeEnchantManager {
         if (THROWN_AXES.isEmpty()) return;
         for (ThrownTomahawk t : THROWN_AXES) {
             t.ticksAlive++;
+
+            if (t.stuck) {
+                t.stuckTicks++;
+                if (t.stuckTicks >= 30) { // 1.5 seconds -> return to hand
+                    returnTomahawk(server, t);
+                    THROWN_AXES.remove(t);
+                }
+                continue;
+            }
+
             Vec3 next = t.pos.add(t.velocity);
             t.distanceTraveled += t.velocity.length();
 
             boolean hitSomething = false;
 
-            // Check entity hit along segment
-            AABB searchBox = new AABB(t.pos, next).inflate(0.6);
+            // Check entity hit along flight segment with generous hitbox
+            AABB searchBox = new AABB(t.pos, next).inflate(0.9);
             List<LivingEntity> entities = t.level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                    e -> e.isAlive() && !e.getUUID().equals(t.ownerId));
+                    e -> e.isAlive() && !e.getUUID().equals(t.ownerId)
+                            && e.getBoundingBox().inflate(0.45).clip(t.pos, next).isPresent());
             if (!entities.isEmpty()) {
                 LivingEntity victim = entities.get(0);
                 ServerPlayer owner = server.getPlayerList().getPlayer(t.ownerId);
-                victim.hurtServer(t.level, owner != null ? t.level.damageSources().playerAttack(owner) : t.level.damageSources().generic(), t.damage);
+                var dmgSource = owner != null
+                        ? t.level.damageSources().playerAttack(owner)
+                        : t.level.damageSources().generic();
+                victim.hurtServer(t.level, dmgSource, t.damage);
+                victim.knockback(0.45, -t.velocity.x, -t.velocity.z, dmgSource, t.damage);
+                t.pos = victim.position().add(0, victim.getBbHeight() * 0.5, 0);
+                t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
                 t.level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 1.0f);
-                if (owner == null || !owner.getAbilities().instabuild) {
+                t.level.sendParticles(ParticleTypes.CRIT, t.pos.x, t.pos.y, t.pos.z, 10, 0.25, 0.25, 0.25, 0.15);
+                if (!t.fromCreative && t.axeStack.isDamageableItem()) {
                     t.axeStack.setDamageValue(Math.min(t.axeStack.getMaxDamage() - 1, t.axeStack.getDamageValue() + 1));
                 }
                 hitSomething = true;
@@ -336,30 +359,49 @@ public final class AxeEnchantManager {
                 HitResult blockHit = t.level.clip(new ClipContext(t.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, t.visual));
                 if (blockHit.getType() == HitResult.Type.BLOCK) {
                     t.pos = blockHit.getLocation();
+                    t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
                     t.level.playSound(null, BlockPos.containing(t.pos), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.BLOCKS, 0.8f, 1.1f);
                     hitSomething = true;
                 }
             }
 
             if (hitSomething || t.distanceTraveled >= 15.0 || t.ticksAlive > 30) {
-                if (t.visual.isAlive()) t.visual.discard();
-                ServerPlayer owner = server.getPlayerList().getPlayer(t.ownerId);
-                if (t.hasLoyalty && owner != null && owner.isAlive()) {
-                    if (!owner.getInventory().add(t.axeStack)) {
-                        t.level.addFreshEntity(new ItemEntity(t.level, owner.getX(), owner.getY(), owner.getZ(), t.axeStack));
-                    }
-                    t.level.playSound(null, owner.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8f, 1.2f);
+                if (t.hasLoyalty) {
+                    // Loyalty: return immediately!
+                    returnTomahawk(server, t);
+                    THROWN_AXES.remove(t);
                 } else {
-                    ItemEntity drop = new ItemEntity(t.level, t.pos.x, t.pos.y, t.pos.z, t.axeStack);
-                    drop.setPickUpDelay(5);
-                    t.level.addFreshEntity(drop);
+                    // Stick visibly for 1.5s (30 ticks), then return to hand
+                    t.stuck = true;
+                    t.stuckTicks = 0;
                 }
-                THROWN_AXES.remove(t);
             } else {
                 t.pos = next;
                 t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
                 t.visual.setXRot((t.visual.getXRot() + 45.0f) % 360.0f);
             }
+        }
+    }
+
+    private static void returnTomahawk(net.minecraft.server.MinecraftServer server, ThrownTomahawk t) {
+        if (t.visual.isAlive()) {
+            t.visual.discard();
+        }
+        if (t.fromCreative) {
+            return;
+        }
+        ServerPlayer owner = server.getPlayerList().getPlayer(t.ownerId);
+        if (owner != null && owner.isAlive()) {
+            if (owner.getMainHandItem().isEmpty()) {
+                owner.setItemInHand(InteractionHand.MAIN_HAND, t.axeStack);
+            } else if (!owner.getInventory().add(t.axeStack)) {
+                t.level.addFreshEntity(new ItemEntity(t.level, owner.getX(), owner.getY(), owner.getZ(), t.axeStack));
+            }
+            t.level.playSound(null, owner.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8f, 1.2f);
+        } else {
+            ItemEntity drop = new ItemEntity(t.level, t.pos.x, t.pos.y, t.pos.z, t.axeStack);
+            drop.setPickUpDelay(0);
+            t.level.addFreshEntity(drop);
         }
     }
 
