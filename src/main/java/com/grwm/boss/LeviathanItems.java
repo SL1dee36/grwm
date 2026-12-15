@@ -37,7 +37,7 @@ public final class LeviathanItems {
 
     public static ItemStack createScale(int count) {
         ItemStack stack = new ItemStack(Items.PRISMARINE_SHARD, Math.max(1, count));
-        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("<gradient:#06B6D4:#A855F7>&lФрагмент чешуи Левиафана</gradient>"));
+        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&bФрагмент чешуи Левиафана"));
         stack.set(DataComponents.LORE, new ItemLore(List.of(
                 TextFormatter.formatNoItalic("&7Трофей, добытый с морского Левиафана."),
                 TextFormatter.formatNoItalic("&bИспользуется для крафта Улучшения Левиафана.")
@@ -49,7 +49,7 @@ public final class LeviathanItems {
 
     public static ItemStack createMeat(int count) {
         ItemStack stack = new ItemStack(Items.COOKED_SALMON, Math.max(1, count));
-        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&#38BDF8&lМясо Левиафана"));
+        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&bМясо Левиафана"));
         stack.set(DataComponents.LORE, new ItemLore(List.of(
                 TextFormatter.formatNoItalic("&7Деликатес глубин океана."),
                 TextFormatter.formatNoItalic("&aВосстанавливает 6 голода и 5 сытости.")
@@ -62,7 +62,7 @@ public final class LeviathanItems {
 
     public static ItemStack createUpgrade(int count) {
         ItemStack stack = new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, Math.max(1, count));
-        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("<gradient:#38BDF8:#D946EF>&lУлучшение Левиафана</gradient>"));
+        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&bУлучшение Левиафана"));
         stack.set(DataComponents.LORE, new ItemLore(List.of(
                 TextFormatter.formatNoItalic("&7Накладывается в наковальне поверх &fлюбой брони&7."),
                 TextFormatter.formatNoItalic("&b• +1.2% сопротивления всему урону за каждую ед. брони"),
@@ -104,7 +104,7 @@ public final class LeviathanItems {
 
         ItemLore oldLore = out.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
         List<Component> lines = new ArrayList<>(oldLore.lines());
-        lines.add(TextFormatter.formatNoItalic("<gradient:#38BDF8:#D946EF>✦ Улучшение Левиафана</gradient>"));
+        lines.add(TextFormatter.formatNoItalic("&b✦ Улучшение Левиафана"));
         out.set(DataComponents.LORE, new ItemLore(lines));
         return out;
     }
