@@ -7,7 +7,11 @@
     "ServerPlayerTabMixin",
     "ServerMotdMixin",
     "ArmorStandItemMixin",
-    "ServerCustomClickMixin"
+    "ServerCustomClickMixin",
+    "PlayerListJoinMixin",
+    "ServerPlayLeaveMixin",
+    "ServerPlayerDeathMixin",
+    "ItemFrameRevealMixin"
   ],
   "injectors": {
     "defaultRequire": 1

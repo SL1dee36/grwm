@@ -21,6 +21,9 @@ import java.util.function.Supplier;
  * - config/grwm/sit.json
  * - config/grwm/lay.json
  * - config/grwm/chat.json
+ * - config/grwm/messages.json
+ * - config/grwm/emojis.json
+ * - config/grwm/itemframe.json
  * - config/grwm/tab.json
  * - config/grwm/motd.json
  * - config/grwm/armorstand.json
@@ -38,6 +41,9 @@ public class GrwmConfig {
     public SitConfig sit;
     public LayConfig lay;
     public ChatConfig chat;
+    public MessagesConfig messages;
+    public EmojiConfig emojis;
+    public ItemFrameConfig itemFrame;
     public TabConfig tab;
     public MotdConfig motd;
     public ArmorStandConfig armorStand;
@@ -65,10 +71,87 @@ public class GrwmConfig {
         public boolean enabled = true;
         public boolean showPlayerHead = true;
         public boolean showHeadHat = true;
-        public String format = "%head% &#E2E8F0%player%&8: &f%message%";
-        public String opFormat = "%head% &#FFAA00&l[Admin] &f%player%&8: &f%message%";
+
+        // Local & Global chat
+        public boolean localChatEnabled = true;
+        public double localRadius = 256.0;
+        public String globalPrefix = "!";
+        public String localFormat = "%head% &7[L] &#E2E8F0%player%&8: &f%message%";
+        public String localOpFormat = "%head% &7[L] &#FFAA00&l[Admin] &f%player%&8: &f%message%";
+        public String globalFormat = "%head% &#38BDF8[G] &#E2E8F0%player%&8: &f%message%";
+        public String globalOpFormat = "%head% &#38BDF8[G] &#FFAA00&l[Admin] &f%player%&8: &f%message%";
+        public String nobodyHeardMessage = "&7&oВас никто не услышал...";
+
+        // Private messages (/msg, /r)
+        public boolean privateMessagesEnabled = true;
+        public String pmSendFormat = "&8[&dЛС &7→ %target_head% &f%target%&8] &f%message%";
+        public String pmReceiveFormat = "&8[%sender_head% &f%sender% &7→ &dЛС&8] &f%message%";
+        public boolean pmSound = true;
+        public String pmNoReplyTargetMessage = "&cНекому ответить. Сначала напишите игроку через /msg.";
+        public String pmSelfMessage = "&cНельзя отправить сообщение самому себе.";
+
+        // Mentions (@Name)
+        public boolean mentionsEnabled = true;
+        public String mentionFormat = "&#FACC15&l@%player%";
+        public boolean mentionSound = true;
+
         public boolean allowOpColorCodes = true;
         public boolean allowPlayerColorCodes = false;
+    }
+
+    public static class MessagesConfig {
+        public boolean enabled = true;
+        public boolean showPlayerHead = true;
+        public boolean showHeadHat = true;
+        public String joinFormat = "%head% &a+ &f%player% &7зашёл на сервер";
+        public String leaveFormat = "%head% &c- &f%player% &7вышел с сервера";
+        public String deathFormat = "%head% &c☠ &7%death_message%";
+    }
+
+    public static class EmojiConfig {
+        public boolean enabled = true;
+        public String listHeader = "&8━━━━━━ &b&lЭмодзи &7(кликни, чтобы вставить) &8━━━━━━";
+        public Map<String, String> emojis = defaultEmojis();
+
+        public static Map<String, String> defaultEmojis() {
+            Map<String, String> map = new LinkedHashMap<>();
+            map.put(":heart:", "&c❤");
+            map.put(":love:", "&d♡");
+            map.put(":star:", "&e★");
+            map.put(":star2:", "&6☆");
+            map.put(":smile:", "&e☺");
+            map.put(":sad:", "&9☹");
+            map.put(":fire:", "&6🔥");
+            map.put(":snow:", "&b❄");
+            map.put(":sun:", "&e☀");
+            map.put(":cloud:", "&f☁");
+            map.put(":bolt:", "&e⚡");
+            map.put(":skull:", "&7☠");
+            map.put(":sword:", "&f⚔");
+            map.put(":pickaxe:", "&b⛏");
+            map.put(":bow:", "&6🏹");
+            map.put(":check:", "&a✔");
+            map.put(":cross:", "&c✘");
+            map.put(":warn:", "&e⚠");
+            map.put(":music:", "&d♫");
+            map.put(":note:", "&b♪");
+            map.put(":diamond:", "&b♦");
+            map.put(":spade:", "&8♠");
+            map.put(":club:", "&2♣");
+            map.put(":inf:", "&b∞");
+            map.put(":shrug:", "&7¯\\_(ツ)_/¯");
+            map.put(":gg:", "<gradient:#38BDF8:#818CF8>&lGG</gradient>");
+            return map;
+        }
+    }
+
+    public static class ItemFrameConfig {
+        public boolean enabled = true;
+        public boolean requireItemInside = true;
+        public boolean damageShears = true;
+        public boolean revealWhenEmpty = true;
+        public String madeInvisibleMessage = "&aРамка стала невидимой.";
+        public String madeVisibleMessage = "&7Рамка снова видима.";
     }
 
     public static class TabConfig {
@@ -149,6 +232,9 @@ public class GrwmConfig {
         cfg.sit = loadSection("sit.json", SitConfig.class, SitConfig::new);
         cfg.lay = loadSection("lay.json", LayConfig.class, LayConfig::new);
         cfg.chat = loadSection("chat.json", ChatConfig.class, ChatConfig::new);
+        cfg.messages = loadSection("messages.json", MessagesConfig.class, MessagesConfig::new);
+        cfg.emojis = loadSection("emojis.json", EmojiConfig.class, EmojiConfig::new);
+        cfg.itemFrame = loadSection("itemframe.json", ItemFrameConfig.class, ItemFrameConfig::new);
         cfg.tab = loadSection("tab.json", TabConfig.class, TabConfig::new);
         cfg.motd = loadSection("motd.json", MotdConfig.class, MotdConfig::new);
         cfg.armorStand = loadSection("armorstand.json", ArmorStandConfig.class, ArmorStandConfig::new);
@@ -159,6 +245,10 @@ public class GrwmConfig {
     }
 
     private void normalize() {
+        if (chat.localRadius < 0) chat.localRadius = 256.0;
+        if (chat.globalPrefix == null || chat.globalPrefix.isEmpty()) chat.globalPrefix = "!";
+        if (emojis.emojis == null) emojis.emojis = EmojiConfig.defaultEmojis();
+
         if (tab.header == null) tab.header = List.of();
         if (tab.footer == null) tab.footer = List.of();
         if (tab.playerOverrides == null) tab.playerOverrides = new LinkedHashMap<>();
@@ -166,7 +256,6 @@ public class GrwmConfig {
 
         if (motd.entries == null) motd.entries = List.of();
 
-        // Clamp armor stand scale bounds to safe server limits
         if (armorStand.minScale < 0.25) armorStand.minScale = 0.25;
         if (armorStand.maxScale > 3.0) armorStand.maxScale = 3.0;
         if (armorStand.minScale > armorStand.maxScale) {
@@ -182,6 +271,9 @@ public class GrwmConfig {
         saveSection("sit.json", sit);
         saveSection("lay.json", lay);
         saveSection("chat.json", chat);
+        saveSection("messages.json", messages);
+        saveSection("emojis.json", emojis);
+        saveSection("itemframe.json", itemFrame);
         saveSection("tab.json", tab);
         saveSection("motd.json", motd);
         saveSection("armorstand.json", armorStand);

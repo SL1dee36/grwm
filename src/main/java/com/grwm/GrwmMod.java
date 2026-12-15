@@ -3,13 +3,17 @@ package com.grwm;
 import com.grwm.config.GrwmConfig;
 import com.grwm.feature.ArmorStandManager;
 import com.grwm.feature.ChatManager;
+import com.grwm.feature.EmojiManager;
+import com.grwm.feature.ItemFrameManager;
 import com.grwm.feature.LayManager;
 import com.grwm.feature.SitManager;
 import com.grwm.feature.TabManager;
 import com.grwm.util.TextFormatter;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
@@ -25,13 +29,14 @@ public class GrwmMod implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         config = GrwmConfig.load();
-        LOGGER.info("Initializing GRWM Server Mod 1.1.2-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.2.0-26.4");
 
         SitManager.register();
         LayManager.register();
         ChatManager.register();
         TabManager.register();
         ArmorStandManager.register();
+        ItemFrameManager.register();
 
         registerCommands();
     }
@@ -59,6 +64,40 @@ public class GrwmMod implements DedicatedServerModInitializer {
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
                         return LayManager.toggleLay(player) ? 1 : 0;
+                    }));
+
+            // Replace vanilla /msg redirect with GRWM styled private messages
+            dispatcher.getRoot().getChildren().removeIf(node -> node.getName().equals("msg"));
+            dispatcher.register(Commands.literal("msg")
+                    .then(Commands.argument("target", EntityArgument.player())
+                            .then(Commands.argument("message", StringArgumentType.greedyString())
+                                    .executes(ctx -> {
+                                        ServerPlayer sender = ctx.getSource().getPlayerOrException();
+                                        ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                                        String text = StringArgumentType.getString(ctx, "message");
+                                        return ChatManager.sendPrivateMessage(sender, target, text);
+                                    }))));
+
+            dispatcher.register(Commands.literal("r")
+                    .then(Commands.argument("message", StringArgumentType.greedyString())
+                            .executes(ctx -> {
+                                ServerPlayer sender = ctx.getSource().getPlayerOrException();
+                                String text = StringArgumentType.getString(ctx, "message");
+                                return ChatManager.replyPrivateMessage(sender, text);
+                            })));
+
+            dispatcher.register(Commands.literal("emojis")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        EmojiManager.sendEmojiList(player);
+                        return 1;
+                    }));
+
+            dispatcher.register(Commands.literal("emoji")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        EmojiManager.sendEmojiList(player);
+                        return 1;
                     }));
 
             dispatcher.register(Commands.literal("grwm")
