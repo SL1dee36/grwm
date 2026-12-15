@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "grwm",
+  "version": "${version}",
+  "name": "GRWM Server Mod",
+  "description": "Server-side utility mod for Minecraft 26.4: /sit, /lay, native player heads in chat, and custom TAB.",
+  "authors": [
+    "GRWM",
+    "SL1dee36"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "server",
+  "entrypoints": {
+    "server": [
+      "com.grwm.GrwmMod"
+    ]
+  },
+  "mixins": [
+    "grwm.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

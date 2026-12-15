@@ -1,0 +1,76 @@
+package com.grwm;
+
+import com.grwm.config.GrwmConfig;
+import com.grwm.feature.ChatManager;
+import com.grwm.feature.LayManager;
+import com.grwm.feature.SitManager;
+import com.grwm.feature.TabManager;
+import com.grwm.util.TextFormatter;
+import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class GrwmMod implements DedicatedServerModInitializer {
+    public static final String MOD_ID = "grwm";
+    public static final Logger LOGGER = LoggerFactory.getLogger("GRWM");
+
+    private static GrwmConfig config;
+
+    @Override
+    public void onInitializeServer() {
+        config = GrwmConfig.load();
+        LOGGER.info("Initializing GRWM Server Mod 1.0.0-26.4");
+
+        SitManager.register();
+        LayManager.register();
+        ChatManager.register();
+        TabManager.register();
+
+        registerCommands();
+    }
+
+    public static GrwmConfig getConfig() {
+        if (config == null) {
+            config = GrwmConfig.load();
+        }
+        return config;
+    }
+
+    public static void reloadConfig() {
+        config = GrwmConfig.load();
+    }
+
+    private void registerCommands() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            dispatcher.register(Commands.literal("sit")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        return SitManager.toggleSit(player) ? 1 : 0;
+                    }));
+
+            dispatcher.register(Commands.literal("lay")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        return LayManager.toggleLay(player) ? 1 : 0;
+                    }));
+
+            dispatcher.register(Commands.literal("grwm")
+                    .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
+                    .then(Commands.literal("reload")
+                            .executes(ctx -> {
+                                reloadConfig();
+                                TabManager.updateAll(ctx.getSource().getServer());
+                                ctx.getSource().sendSuccess(
+                                        () -> TextFormatter.format("&a[GRWM] Конфиг перезагружен (config/grwm.json)."),
+                                        true
+                                );
+                                return 1;
+                            })));
+        });
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.grwm.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "server": [
+    "ServerPlayerTabMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
