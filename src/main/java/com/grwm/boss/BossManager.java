@@ -96,7 +96,7 @@ public final class BossManager {
             this.level = level;
             this.bossBar = new ServerBossEvent(
                     UUID.randomUUID(),
-                    TextFormatter.format("<gradient:#06B6D4:#A855F7>&lЛевиафан</gradient> &7(" + playerCount + " игр.)"),
+                    TextFormatter.formatNoItalic("&bЛевиафан"),
                     BossEvent.BossBarColor.BLUE,
                     BossEvent.BossBarOverlay.NOTCHED_10
             );
@@ -213,7 +213,7 @@ public final class BossManager {
             }
 
             broadcastNearby(level, entity.blockPosition(), 256.0,
-                    "<gradient:#06B6D4:#A855F7>&l☠ Левиафан повержен!</gradient> &7Участники боя получили награду.");
+                    "&b☠ Левиафан повержен! &7Участники боя получили награду.");
         });
 
         ServerTickEvents.END_SERVER_TICK.register(BossManager::tick);
@@ -234,8 +234,7 @@ public final class BossManager {
 
         ElderGuardian boss = new ElderGuardian(EntityTypes.ELDER_GUARDIAN, level);
         boss.setPos(pos.x, pos.y, pos.z);
-        boss.setCustomName(TextFormatter.formatNoItalic("<gradient:#06B6D4:#A855F7>&lЛевиафан</gradient>"));
-        boss.setCustomNameVisible(true);
+        boss.setCustomNameVisible(false);
         boss.setPersistenceRequired();
         boss.addTag(TAG_LEVIATHAN);
         boss.addTag(TAG_SCALED);
