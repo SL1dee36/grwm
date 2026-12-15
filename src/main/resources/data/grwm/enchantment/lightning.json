@@ -4,6 +4,7 @@
     "text": "Молниеносность"
   },
   "effects": {},
+  "exclusive_set": "#grwm:exclusive_triple_lightning",
   "max_cost": {
     "base": 70,
     "per_level_above_first": 20

@@ -32,6 +32,15 @@ public final class TextFormatter {
         return format(input, Map.of());
     }
 
+    /**
+     * Formats text with italic explicitly disabled by default (for item names & lore in GUIs
+     * so vanilla Minecraft doesn't force italic styling). Explicit &o still works.
+     */
+    public static MutableComponent formatNoItalic(String input) {
+        MutableComponent comp = format(input, Map.of());
+        return Component.empty().withStyle(Style.EMPTY.withItalic(false)).append(comp);
+    }
+
     public static MutableComponent format(String input, Map<String, Component> componentTokens) {
         if (input == null || input.isEmpty()) {
             return Component.empty();

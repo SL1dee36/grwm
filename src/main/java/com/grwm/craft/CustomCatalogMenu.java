@@ -81,17 +81,17 @@ public class CustomCatalogMenu extends ChestMenu {
 
         if (page > 0) {
             ItemStack prev = new ItemStack(Items.ARROW);
-            prev.set(DataComponents.CUSTOM_NAME, TextFormatter.format("&e← Предыдущая страница"));
+            prev.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&e← Предыдущая страница"));
             container.setItem(PREV_SLOT, prev);
         }
 
         ItemStack info = new ItemStack(Items.BOOK);
-        info.set(DataComponents.CUSTOM_NAME, TextFormatter.format("&bСтраница " + (page + 1) + " / " + totalPages + " &7(" + allEntries.size() + " шт.)"));
+        info.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&bСтраница " + (page + 1) + " / " + totalPages + " &7(" + allEntries.size() + " шт.)"));
         container.setItem(INFO_SLOT, info);
 
         if ((page + 1) * PAGE_SIZE < allEntries.size()) {
             ItemStack next = new ItemStack(Items.ARROW);
-            next.set(DataComponents.CUSTOM_NAME, TextFormatter.format("&eСледующая страница →"));
+            next.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&eСледующая страница →"));
             container.setItem(NEXT_SLOT, next);
         }
     }

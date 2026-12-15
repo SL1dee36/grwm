@@ -3,6 +3,7 @@ package com.grwm.feature;
 import com.grwm.GrwmMod;
 import com.grwm.config.GrwmConfig;
 import com.grwm.util.TextFormatter;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -15,10 +16,15 @@ import java.util.Map;
 
 /**
  * Built-in chat emojis:
- * - Replaces :shortcode: tokens in chat and private messages with configured glyphs/colors/atlas sprites.
- * - Provides /emojis (clickable list in chat that inserts the shortcode into the player's chat input).
+ * - All emojis render cleanly in white by default.
+ * - /emojis shows an evenly aligned 3-column grid.
+ * - Shift + Left Click inserts :shortcode: into chat without replacing existing text;
+ *   Left Click copies :shortcode: to clipboard.
  */
 public final class EmojiManager {
+    private static final int COLUMNS = 3;
+    private static final int COL_WIDTH = 13;
+
     private EmojiManager() {
     }
 
@@ -37,7 +43,9 @@ public final class EmojiManager {
                 }
             }
         }
-        return TextFormatter.format(value);
+        // Strip legacy color codes if any so emojis stay clean white
+        String clean = value.replaceAll("&[0-9a-fA-Fk-oK-OrR]", "");
+        return Component.literal(clean).withStyle(ChatFormatting.WHITE);
     }
 
     public static void sendEmojiList(ServerPlayer player) {
@@ -48,28 +56,37 @@ public final class EmojiManager {
         }
 
         MutableComponent out = Component.empty();
-        out.append(TextFormatter.format(cfg.listHeader + "\n"));
+        out.append(TextFormatter.format("&8━━━━━━ &f&lЭмодзи &8━━━━━━\n"));
+        out.append(TextFormatter.format("&7Shift + ЛКМ: вставить в чат &8| &7ЛКМ: скопировать\n"));
 
-        int count = 0;
+        int idx = 0;
         for (Map.Entry<String, String> entry : cfg.emojis.entrySet()) {
             String code = entry.getKey();
             String val = entry.getValue();
 
-            if (count > 0) {
-                out.append(Component.literal(count % 6 == 0 ? "\n" : "  "));
+            int col = idx % COLUMNS;
+            if (idx > 0 && col == 0) {
+                out.append(Component.literal("\n"));
             }
 
-            MutableComponent item = Component.empty();
-            item.append(renderEmojiValue(val));
-            item.append(TextFormatter.format(" &7" + code));
-            item.withStyle(style -> style
-                    .withClickEvent(new ClickEvent.SuggestCommand(code))
+            MutableComponent cell = Component.empty();
+            cell.append(renderEmojiValue(val));
+            cell.append(Component.literal(" "));
+            cell.append(Component.literal(code).withStyle(ChatFormatting.GRAY));
+            cell.withStyle(style -> style
+                    .withInsertion(code)
+                    .withClickEvent(new ClickEvent.CopyToClipboard(code))
                     .withHoverEvent(new HoverEvent.ShowText(
-                            TextFormatter.format("&aКликни, чтобы вставить &f" + code)
+                            TextFormatter.format("&fShift + ЛКМ &7— вставить &f" + code + " &7в чат\n&fЛКМ &7— скопировать в буфер")
                     ))
             );
-            out.append(item);
-            count++;
+            out.append(cell);
+
+            if (col < COLUMNS - 1) {
+                int pad = Math.max(2, COL_WIDTH - code.length());
+                out.append(Component.literal(" ".repeat(pad)));
+            }
+            idx++;
         }
 
         player.sendSystemMessage(out);

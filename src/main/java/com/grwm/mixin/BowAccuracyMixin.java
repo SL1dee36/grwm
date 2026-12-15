@@ -2,10 +2,14 @@ package com.grwm.mixin;
 
 import com.grwm.GrwmMod;
 import com.grwm.fletching.BowEnchantments;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,7 +28,7 @@ public abstract class BowAccuracyMixin {
             LivingEntity target,
             CallbackInfo ci
     ) {
-        if (shooter.level().isClientSide() || !GrwmMod.getConfig().fletching.enabled) {
+        if (!(shooter.level() instanceof ServerLevel serverLevel) || !GrwmMod.getConfig().fletching.enabled) {
             return;
         }
 
@@ -41,14 +45,6 @@ public abstract class BowAccuracyMixin {
 
         var registries = shooter.registryAccess();
 
-        // Accuracy: remove spread & boost arrow speed
-        int accuracyLvl = BowEnchantments.getLevel(bow, registries, BowEnchantments.ACCURACY);
-        if (accuracyLvl > 0) {
-            float boostedSpeed = velocity * (1.0f + accuracyLvl * GrwmMod.getConfig().fletching.accuracySpeedBonusPerLevel);
-            projectile.shootFromRotation(shooter, shooter.getXRot(), shooter.getYRot() + angle, 0.0f, boostedSpeed, 0.0f);
-        }
-
-        // Tag arrow for Lightning and Frost Aspect on-hit effects
         int lightningLvl = BowEnchantments.getLevel(bow, registries, BowEnchantments.LIGHTNING);
         if (lightningLvl > 0) {
             projectile.addTag("grwm_lightning_" + lightningLvl);
@@ -57,6 +53,25 @@ public abstract class BowAccuracyMixin {
         int frostLvl = BowEnchantments.getLevel(bow, registries, BowEnchantments.FROST_ASPECT);
         if (frostLvl > 0) {
             projectile.addTag("grwm_frost_" + frostLvl);
+        }
+
+        // Vertical Triple Shot: spawn 2 extra arrows vertically (-6 deg up and +6 deg down)
+        int tripleLvl = BowEnchantments.getLevel(bow, registries, BowEnchantments.TRIPLE_SHOT);
+        if (tripleLvl > 0 && index == 0 && projectile instanceof AbstractArrow baseArrow) {
+            float[] pitchOffsets = {-6.0f, 6.0f};
+            for (float pitchOffset : pitchOffsets) {
+                Arrow extra = new Arrow(serverLevel, shooter, new ItemStack(Items.ARROW), bow);
+                extra.setCritArrow(baseArrow.isCritArrow());
+                extra.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+                if (baseArrow.isOnFire()) {
+                    extra.igniteForSeconds(100);
+                }
+                if (frostLvl > 0) {
+                    extra.addTag("grwm_frost_" + frostLvl);
+                }
+                extra.shootFromRotation(shooter, shooter.getXRot() + pitchOffset, shooter.getYRot(), 0.0f, velocity, inaccuracy);
+                serverLevel.addFreshEntity(extra);
+            }
         }
     }
 }

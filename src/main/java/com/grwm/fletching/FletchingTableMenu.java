@@ -28,13 +28,14 @@ import java.util.List;
 /**
  * Native 3x9 Enchanting-style GUI for the Fletching Table:
  * - Slot 10: Bow input slot (only accepts bows)
- * - Slots 12..16: 5 bow enchantment upgrade books with steep XP level cost scaling
- * - All decorative & book slots are completely locked (zero dupe surface).
+ * - Slots 12, 14, 16: 3 bow enchantment books (Тройной выстрел, Молниеносность, Заморозка)
+ * - Enforces mutual exclusivity (Тройной выстрел <-> Молниеносность, Заморозка <-> Воспламенение).
+ * - Zero italics on all GUI items and zero dupe surface.
  */
 public class FletchingTableMenu extends ChestMenu {
     private static final int GUI_SIZE = 27;
     private static final int BOW_SLOT = 10;
-    private static final int[] ENCHANT_SLOTS = {12, 13, 14, 15, 16};
+    private static final int[] ENCHANT_SLOTS = {12, 14, 16};
 
     private final SimpleContainer container;
     private final Player viewer;
@@ -78,7 +79,6 @@ public class FletchingTableMenu extends ChestMenu {
             return copy;
         }
 
-        // Shift-click a bow from player inventory directly into BOW_SLOT
         Slot slot = this.slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
@@ -96,7 +96,6 @@ public class FletchingTableMenu extends ChestMenu {
 
     @Override
     public void clicked(int slotId, int button, ContainerInput input, Player player) {
-        // Check enchantment upgrade buttons (slots 12..16)
         for (int i = 0; i < ENCHANT_SLOTS.length; i++) {
             if (slotId == ENCHANT_SLOTS[i]) {
                 if (player instanceof ServerPlayer sp && (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE)) {
@@ -108,13 +107,11 @@ public class FletchingTableMenu extends ChestMenu {
             }
         }
 
-        // Block any clicks on locked decorative slots
         if (slotId >= 0 && slotId < GUI_SIZE && slotId != BOW_SLOT) {
             broadcastFullState();
             return;
         }
 
-        // Only allow bows to be placed into BOW_SLOT
         if (slotId == BOW_SLOT && input == ContainerInput.PICKUP) {
             ItemStack carried = getCarried();
             if (!carried.isEmpty() && !(carried.getItem() instanceof BowItem)) {
@@ -134,6 +131,13 @@ public class FletchingTableMenu extends ChestMenu {
     private void tryUpgradeBow(ServerPlayer player, BowEnchantments.BowEnchantDef def) {
         ItemStack bow = container.getItem(BOW_SLOT);
         if (bow.isEmpty() || !(bow.getItem() instanceof BowItem)) {
+            player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6f, 1.0f);
+            return;
+        }
+
+        if (def.incompatibleWith() != null
+                && BowEnchantments.getLevel(bow, player.registryAccess(), def.incompatibleWith()) > 0) {
+            player.sendSystemMessage(TextFormatter.format("&cНесовместимо с чарой «" + def.incompatibleName() + "»!"));
             player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6f, 1.0f);
             return;
         }
@@ -189,7 +193,7 @@ public class FletchingTableMenu extends ChestMenu {
 
     private void refreshGui() {
         ItemStack filler = new ItemStack(Items.GLASS_PANE);
-        filler.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+        filler.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(" "));
         for (int i = 0; i < GUI_SIZE; i++) {
             if (i != BOW_SLOT) {
                 container.setItem(i, filler.copy());
@@ -199,30 +203,35 @@ public class FletchingTableMenu extends ChestMenu {
         ItemStack bow = container.getItem(BOW_SLOT);
         boolean hasBow = !bow.isEmpty() && bow.getItem() instanceof BowItem;
 
-        // Hint icon above bow slot
         ItemStack hint = new ItemStack(Items.FLETCHING_TABLE);
-        hint.set(DataComponents.CUSTOM_NAME, TextFormatter.format("&bПоложите лук в слот ниже"));
+        hint.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&bПоложите лук в слот ниже"));
         hint.set(DataComponents.LORE, new ItemLore(List.of(
-                TextFormatter.format("&7Чем больше чар на луке,"),
-                TextFormatter.format("&7тем дороже следующее улучшение.")
+                TextFormatter.formatNoItalic("&7Чем больше чар на луке,"),
+                TextFormatter.formatNoItalic("&7тем дороже следующее улучшение.")
         )));
         container.setItem(1, hint);
 
         for (int i = 0; i < BowEnchantments.ALL.size(); i++) {
             BowEnchantments.BowEnchantDef def = BowEnchantments.ALL.get(i);
-            ItemStack icon = new ItemStack(hasBow ? Items.ENCHANTED_BOOK : Items.BOOK);
+            boolean blocked = hasBow && def.incompatibleWith() != null
+                    && BowEnchantments.getLevel(bow, viewer.registryAccess(), def.incompatibleWith()) > 0;
+
+            ItemStack icon = new ItemStack(blocked ? Items.BARRIER : (hasBow ? Items.ENCHANTED_BOOK : Items.BOOK));
             List<Component> lore = new ArrayList<>();
-            lore.add(TextFormatter.format("&7" + def.description()));
+            lore.add(TextFormatter.formatNoItalic("&7" + def.description()));
             lore.add(Component.empty());
 
             if (!hasBow) {
-                icon.set(DataComponents.CUSTOM_NAME, TextFormatter.format("&7" + def.displayName()));
-                lore.add(TextFormatter.format("&eПоложите лук слева, чтобы увидеть цену"));
+                icon.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&7" + def.displayName()));
+                lore.add(TextFormatter.formatNoItalic("&eПоложите лук слева, чтобы увидеть цену"));
+            } else if (blocked) {
+                icon.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&c" + def.displayName() + " (Заблокировано)"));
+                lore.add(TextFormatter.formatNoItalic("&c✘ Несовместимо с: &f" + def.incompatibleName()));
             } else {
                 int curLvl = BowEnchantments.getLevel(bow, viewer.registryAccess(), def.key());
                 if (curLvl >= def.maxLevel()) {
-                    icon.set(DataComponents.CUSTOM_NAME, TextFormatter.format("&a" + def.displayName() + " &7(МАКС)"));
-                    lore.add(TextFormatter.format("&a✔ Максимальный уровень достигнут"));
+                    icon.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&a" + def.displayName() + " &7(МАКС)"));
+                    lore.add(TextFormatter.formatNoItalic("&a✔ Максимальный уровень достигнут"));
                 } else {
                     int nextLvl = curLvl + 1;
                     int cost = calculateXpCost(bow, nextLvl);
@@ -230,9 +239,9 @@ public class FletchingTableMenu extends ChestMenu {
                     String levelText = curLvl > 0
                             ? roman(curLvl) + " → " + roman(nextLvl)
                             : roman(nextLvl);
-                    icon.set(DataComponents.CUSTOM_NAME, TextFormatter.format("&b&l" + def.displayName() + " &f" + levelText));
-                    lore.add(TextFormatter.format("&7Стоимость: " + (canAfford ? "&a" : "&c") + cost + " ур. опыта"));
-                    lore.add(TextFormatter.format(canAfford ? "&a▶ Нажмите, чтобы зачаровать" : "&c✘ Недостаточно опыта (у вас " + viewer.experienceLevel + " ур.)"));
+                    icon.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&b&l" + def.displayName() + " &f" + levelText));
+                    lore.add(TextFormatter.formatNoItalic("&7Стоимость: " + (canAfford ? "&a" : "&c") + cost + " ур. опыта"));
+                    lore.add(TextFormatter.formatNoItalic(canAfford ? "&a▶ Нажмите, чтобы зачаровать" : "&c✘ Недостаточно опыта (у вас " + viewer.experienceLevel + " ур.)"));
                 }
             }
 
@@ -246,8 +255,6 @@ public class FletchingTableMenu extends ChestMenu {
             case 1 -> "I";
             case 2 -> "II";
             case 3 -> "III";
-            case 4 -> "IV";
-            case 5 -> "V";
             default -> String.valueOf(n);
         };
     }

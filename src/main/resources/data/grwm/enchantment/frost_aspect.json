@@ -1,9 +1,10 @@
 {
   "anvil_cost": 7,
   "description": {
-    "text": "Заговор льда"
+    "text": "Заморозка"
   },
   "effects": {},
+  "exclusive_set": "#grwm:exclusive_frost_flame",
   "max_cost": {
     "base": 65,
     "per_level_above_first": 20

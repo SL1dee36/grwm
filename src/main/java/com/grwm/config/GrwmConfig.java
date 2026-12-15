@@ -117,32 +117,32 @@ public class GrwmConfig {
 
         public static Map<String, String> defaultEmojis() {
             Map<String, String> map = new LinkedHashMap<>();
-            map.put(":heart:", "&c❤");
-            map.put(":love:", "&d♡");
-            map.put(":star:", "&e★");
-            map.put(":star2:", "&6☆");
-            map.put(":smile:", "&e☺");
-            map.put(":sad:", "&9☹");
-            map.put(":fire:", "&6🔥");
-            map.put(":snow:", "&b❄");
-            map.put(":sun:", "&e☀");
+            map.put(":heart:", "&f❤");
+            map.put(":love:", "&f♡");
+            map.put(":star:", "&f★");
+            map.put(":star2:", "&f☆");
+            map.put(":smile:", "&f☺");
+            map.put(":sad:", "&f☹");
+            map.put(":fire:", "&f🔥");
+            map.put(":snow:", "&f❄");
+            map.put(":sun:", "&f☀");
             map.put(":cloud:", "&f☁");
-            map.put(":bolt:", "&e⚡");
-            map.put(":skull:", "&7☠");
+            map.put(":bolt:", "&f⚡");
+            map.put(":skull:", "&f☠");
             map.put(":sword:", "&f⚔");
-            map.put(":pickaxe:", "&b⛏");
-            map.put(":bow:", "&6🏹");
-            map.put(":check:", "&a✔");
-            map.put(":cross:", "&c✘");
-            map.put(":warn:", "&e⚠");
-            map.put(":music:", "&d♫");
-            map.put(":note:", "&b♪");
-            map.put(":diamond:", "&b♦");
-            map.put(":spade:", "&8♠");
-            map.put(":club:", "&2♣");
-            map.put(":inf:", "&b∞");
-            map.put(":shrug:", "&7¯\\_(ツ)_/¯");
-            map.put(":gg:", "<gradient:#38BDF8:#818CF8>&lGG</gradient>");
+            map.put(":pickaxe:", "&f⛏");
+            map.put(":bow:", "&f🏹");
+            map.put(":check:", "&f✔");
+            map.put(":cross:", "&f✘");
+            map.put(":warn:", "&f⚠");
+            map.put(":music:", "&f♫");
+            map.put(":note:", "&f♪");
+            map.put(":diamond:", "&f♦");
+            map.put(":spade:", "&f♠");
+            map.put(":club:", "&f♣");
+            map.put(":inf:", "&f∞");
+            map.put(":shrug:", "&f¯\\_(ツ)_/¯");
+            map.put(":gg:", "&fGG");
             return map;
         }
     }

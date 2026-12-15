@@ -3,338 +3,435 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GRWM — Редактор кастомных крафтов (26.4)</title>
+<title>GRWM Craft Studio — Minecraft 26.4</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap');
+
   :root {
-    --bg: #0b1120;
-    --panel: #111827;
-    --card: #1e293b;
-    --border: #334155;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --accent2: #818cf8;
-    --green: #22c55e;
-    --red: #ef4444;
-    --amber: #f59e0b;
+    --mc-bg: #1d1d21;
+    --mc-panel: #c6c6c6;
+    --mc-panel-dark: #3b3b3b;
+    --mc-slot: #8b8b8b;
+    --mc-slot-hover: #a6a6a6;
+    --mc-light: #ffffff;
+    --mc-shadow: #555555;
+    --mc-deep: #373737;
+    --mc-black: #141414;
+    --mc-btn: #707070;
+    --mc-btn-hover: #7f8ce0;
+    --mc-green: #3c8527;
+    --mc-green-hover: #4ba132;
+    --mc-red: #9e2b25;
+    --mc-red-hover: #c4362e;
+    --mc-text-dark: #3f3f3f;
+    --mc-text-light: #ffffff;
+    --mc-font: 'Silkscreen', 'Consolas', 'Courier New', monospace;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
   body {
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    font-family: var(--mc-font);
+    background:
+      repeating-conic-gradient(#1a1a1f 0% 25%, #202026 0% 50%) 50% / 32px 32px;
+    color: var(--mc-text-light);
     height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    font-size: 12px;
+    image-rendering: pixelated;
   }
+
+  /* Authentic Minecraft Pixel Scrollbars */
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track {
+    background: #141414;
+    border-left: 2px solid #373737;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #8b8b8b;
+    border-top: 2px solid #dcdcdc;
+    border-left: 2px solid #dcdcdc;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+  /* Beveled Minecraft Stone Header */
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 20px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    gap: 16px;
+    padding: 10px 16px;
+    background: #2b2b30;
+    border-bottom: 4px solid #141414;
+    box-shadow: inset 0 -2px 0 #555555, inset 0 2px 0 #484850;
+    gap: 12px;
+    flex-wrap: wrap;
   }
+
   .brand {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 700;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: #ffff55;
+    text-shadow: 2px 2px 0 #3f3f00;
+    letter-spacing: 0.5px;
   }
-  .tabs { display: flex; gap: 8px; }
-  .tab-btn {
-    background: var(--card);
-    color: var(--muted);
-    border: 1px solid var(--border);
-    padding: 8px 16px;
-    border-radius: 8px;
+
+  .tabs { display: flex; gap: 6px; }
+
+  /* Classic Minecraft 3D Beveled Button */
+  .mc-btn {
+    font-family: var(--mc-font);
+    font-size: 11px;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #262626;
+    background: var(--mc-btn);
+    border: 2px solid #000000;
+    box-shadow: inset 2px 2px 0 #a0a0a0, inset -2px -2px 0 #454545;
+    padding: 7px 12px;
     cursor: pointer;
-    font-weight: 600;
-    transition: 0.15s;
+    user-select: none;
+    transition: none;
   }
-  .tab-btn.active, .tab-btn:hover {
-    color: #fff;
-    border-color: var(--accent);
-    background: #1d3250;
+  .mc-btn:hover {
+    background: var(--mc-btn-hover);
+    box-shadow: inset 2px 2px 0 #b8c2ff, inset -2px -2px 0 #47508f;
+    color: #ffffa0;
   }
-  .header-right { display: flex; align-items: center; gap: 12px; }
+  .mc-btn:active {
+    box-shadow: inset 2px 2px 0 #3a3a3a, inset -2px -2px 0 #8a8a8a;
+    transform: translateY(1px);
+  }
+  .mc-btn.active {
+    background: #5b6cc4;
+    box-shadow: inset 2px 2px 0 #9aa8ff, inset -2px -2px 0 #343d78;
+    color: #ffff55;
+  }
+  .mc-btn.green {
+    background: var(--mc-green);
+    box-shadow: inset 2px 2px 0 #62b849, inset -2px -2px 0 #1f4f12;
+  }
+  .mc-btn.green:hover {
+    background: var(--mc-green-hover);
+    color: #ffffff;
+  }
+  .mc-btn.red {
+    background: var(--mc-red);
+    box-shadow: inset 2px 2px 0 #d95a52, inset -2px -2px 0 #591410;
+  }
+  .mc-btn.red:hover {
+    background: var(--mc-red-hover);
+    color: #ffffff;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
   .badge {
-    font-size: 12px;
-    color: var(--muted);
-    background: var(--card);
-    padding: 6px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
+    background: #141414;
+    border: 2px solid #555555;
+    padding: 5px 10px;
+    color: #55ff55;
+    text-shadow: 1px 1px 0 #003f00;
+    font-size: 11px;
   }
-  .btn {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    color: #0b1120;
-    font-weight: 700;
-    border: none;
-    padding: 8px 14px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: 0.15s;
-  }
-  .btn:hover { filter: brightness(1.1); }
-  .btn-secondary {
-    background: var(--card);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .btn-danger {
-    background: rgba(239, 68, 68, 0.15);
-    color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.4);
-  }
+
   .layout {
     display: grid;
-    grid-template-columns: 330px 1fr;
+    grid-template-columns: 332px 1fr;
     flex: 1;
     min-height: 0;
   }
+
+  /* Left Minecraft Inventory Sidebar */
   .sidebar {
-    background: var(--panel);
-    border-right: 1px solid var(--border);
+    background: var(--mc-panel);
+    color: var(--mc-text-dark);
+    border-right: 4px solid #141414;
+    box-shadow: inset 3px 3px 0 var(--mc-light), inset -3px -3px 0 var(--mc-shadow);
     display: flex;
     flex-direction: column;
     min-height: 0;
-  }
-  .sidebar-head {
-    padding: 12px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
+    padding: 10px;
     gap: 8px;
   }
-  .lib-tabs { display: flex; gap: 6px; }
-  .lib-tab {
-    flex: 1;
-    padding: 6px;
-    font-size: 12px;
-    background: var(--card);
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    cursor: pointer;
-  }
-  .lib-tab.active { color: #fff; border-color: var(--accent); background: #1d3250; }
+
+  .lib-tabs { display: flex; gap: 4px; }
+  .lib-tabs .mc-btn { flex: 1; padding: 6px 4px; font-size: 10px; }
+
+  /* Authentic Minecraft Text Inputs & Selects */
   input, select, textarea {
-    background: #0f172a;
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 10px;
-    font-size: 13px;
+    font-family: var(--mc-font);
+    font-size: 11px;
+    background: #000000;
+    color: #ffffff;
+    border: 2px solid #a0a0a0;
+    box-shadow: inset 2px 2px 0 #1f1f1f;
+    padding: 6px 8px;
     width: 100%;
+    outline: none;
   }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input:focus, select:focus, textarea:focus {
+    border-color: #ffffff;
+    background: #0a0a12;
+  }
+  select option { background: #141414; color: #ffffff; }
+
   .selected-brush {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    background: #172554;
-    border: 1px solid #3b82f6;
-    border-radius: 8px;
-    font-size: 12px;
+    gap: 8px;
+    padding: 6px 8px;
+    background: #2b2b30;
+    color: #ffffff;
+    border: 2px solid #000000;
+    box-shadow: inset 2px 2px 0 #484850, inset -2px -2px 0 #18181b;
+    font-size: 10px;
   }
+
   .item-grid {
     flex: 1;
     overflow-y: auto;
-    padding: 10px;
+    background: #8b8b8b;
+    border-top: 3px solid #373737;
+    border-left: 3px solid #373737;
+    border-right: 3px solid #ffffff;
+    border-bottom: 3px solid #ffffff;
+    padding: 4px;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
+    gap: 2px;
     align-content: start;
   }
-  .lib-item {
+
+  /* Classic Minecraft Inventory Slot */
+  .mc-slot {
     aspect-ratio: 1;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    background: var(--mc-slot);
+    border-top: 2px solid var(--mc-deep);
+    border-left: 2px solid var(--mc-deep);
+    border-right: 2px solid var(--mc-light);
+    border-bottom: 2px solid var(--mc-light);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     position: relative;
-    padding: 6px;
+    padding: 4px;
   }
-  .lib-item:hover, .lib-item.selected {
-    border-color: var(--accent);
-    background: #1d3250;
+  .mc-slot:hover { background: var(--mc-slot-hover); }
+  .mc-slot.selected, .mc-slot.editing {
+    background: #7c98c9;
+    outline: 2px solid #ffff55;
+    z-index: 2;
   }
-  .lib-item img, .slot img, .selected-brush img {
+  .mc-slot img, .selected-brush img, .row-icon {
     width: 32px;
     height: 32px;
     image-rendering: pixelated;
     object-fit: contain;
+    pointer-events: none;
   }
-  .lib-item .tag-dot {
+  .tag-dot {
     position: absolute;
-    bottom: 2px;
+    bottom: 1px;
     right: 2px;
-    font-size: 9px;
-    padding: 1px 3px;
-    border-radius: 3px;
-    background: var(--accent2);
-    color: #0b1120;
-    font-weight: 700;
+    font-size: 8px;
+    padding: 1px 2px;
+    background: #141414;
+    color: #55ffff;
   }
+
+  /* Main Area */
   .main {
     overflow-y: auto;
-    padding: 20px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
   }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
+
+  /* Classic Minecraft GUI Panel Card */
+  .mc-panel {
+    background: var(--mc-panel);
+    color: var(--mc-text-dark);
+    border: 3px solid #000000;
+    box-shadow: inset 3px 3px 0 var(--mc-light), inset -3px -3px 0 var(--mc-shadow);
+    padding: 14px 16px;
   }
-  .card h2 { font-size: 16px; margin-bottom: 14px; color: #f8fafc; }
+  .mc-panel h2 {
+    font-size: 14px;
+    color: #2b2b2b;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #8b8b8b;
+  }
+
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
   }
-  label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+    color: #3f3f3f;
+    font-weight: 700;
+  }
+
+  /* Crafting Table + Inline Slot Customizer side-by-side */
+  .craft-studio-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 1100px) {
+    .craft-studio-row { grid-template-columns: 1fr; }
+  }
+
   .craft-area {
     display: flex;
     align-items: center;
-    gap: 24px;
-    flex-wrap: wrap;
-    padding: 16px;
-    background: #0f172a;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    margin-bottom: 14px;
+    gap: 18px;
+    padding: 14px;
+    background: #b4b4b4;
+    border-top: 3px solid #555555;
+    border-left: 3px solid #555555;
+    border-right: 3px solid #ffffff;
+    border-bottom: 3px solid #ffffff;
   }
-  .grid-slots {
-    display: grid;
-    gap: 6px;
+
+  .grid-slots { display: grid; gap: 2px; }
+  .grid-slots .mc-slot { width: 52px; height: 52px; }
+  .mc-slot.result-slot {
+    width: 64px;
+    height: 64px;
+    background: #8b8b8b;
+    outline: 2px solid #ffaa00;
   }
-  .slot {
-    width: 54px;
-    height: 54px;
-    background: #1e293b;
-    border: 2px solid #334155;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    position: relative;
-  }
-  .slot:hover { border-color: var(--accent); }
-  .slot.result-slot {
-    width: 68px;
-    height: 68px;
-    border-color: var(--amber);
-    background: #27272a;
-  }
+
   .slot-count {
     position: absolute;
     bottom: 2px;
     right: 4px;
     font-size: 11px;
     font-weight: 700;
-    color: #fff;
-    text-shadow: 1px 1px 0 #000;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #141414;
   }
-  .arrow { font-size: 28px; color: var(--muted); }
-  .list-table {
+  .arrow {
+    font-size: 26px;
+    color: #555555;
+    text-shadow: 1px 1px 0 #ffffff;
+  }
+
+  /* Inline Slot Inspector Panel */
+  .slot-inspector {
+    background: #2b2b30;
+    color: #ffffff;
+    border: 3px solid #000000;
+    box-shadow: inset 2px 2px 0 #4a4a52, inset -2px -2px 0 #18181b;
+    padding: 12px;
+  }
+  .slot-inspector h3 {
+    font-size: 12px;
+    color: #ffff55;
+    text-shadow: 2px 2px 0 #3f3f00;
+    margin-bottom: 10px;
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
   }
+  .slot-inspector label { color: #d4d4d8; }
+
+  .list-table { display: flex; flex-direction: column; gap: 6px; }
   .list-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    gap: 12px;
+    padding: 8px 10px;
+    background: #a8a8a8;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #555555;
+    border-bottom: 2px solid #555555;
+    gap: 10px;
   }
-  .row-left { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .row-left { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #1e1e1e; }
   .row-actions { display: flex; gap: 6px; }
+
   .inline-row {
     display: grid;
-    grid-template-columns: 2fr 1fr 1.2fr 1fr auto;
-    gap: 8px;
-    margin-bottom: 8px;
+    grid-template-columns: 2fr 0.9fr 1.2fr 1fr auto;
+    gap: 6px;
+    margin-bottom: 6px;
     align-items: center;
   }
   .inline-row-2 {
     display: grid;
-    grid-template-columns: 2fr 1fr auto;
-    gap: 8px;
-    margin-bottom: 8px;
+    grid-template-columns: 2fr 0.8fr auto;
+    gap: 6px;
+    margin-bottom: 6px;
     align-items: center;
   }
+  .hint { font-size: 10px; color: #474747; margin-top: 4px; }
   .hidden { display: none !important; }
+
   #toast {
     position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background: #1e293b;
-    border: 1px solid var(--accent);
-    color: #fff;
-    padding: 12px 18px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
+    bottom: 18px;
+    right: 18px;
+    background: #1d1d21;
+    color: #ffff55;
+    text-shadow: 2px 2px 0 #000;
+    border: 3px solid #555555;
+    box-shadow: 0 0 0 2px #000000;
+    padding: 10px 16px;
+    font-size: 11px;
     opacity: 0;
     pointer-events: none;
-    transition: 0.2s;
     z-index: 999;
   }
   #toast.show { opacity: 1; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">GRWM Craft Studio • 26.4</div>
+  <div class="brand">GRWM CRAFT STUDIO [26.4]</div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('recipes')">Рецепты</button>
-    <button class="tab-btn" onclick="switchTab('items')">Кастомные предметы</button>
-    <button class="tab-btn" onclick="switchTab('workbenches')">Верстаки</button>
+    <button class="mc-btn active" onclick="switchTab('recipes')">Рецепты</button>
+    <button class="mc-btn" onclick="switchTab('items')">Предметы</button>
+    <button class="mc-btn" onclick="switchTab('workbenches')">Верстаки</button>
   </div>
   <div class="header-right">
     <span class="badge" id="adminBadge">Admin</span>
-    <button class="btn" onclick="reloadServer()">Применить (/cc reload)</button>
+    <button class="mc-btn green" onclick="reloadServer()">Применить (/cc reload)</button>
   </div>
 </header>
 
 <div class="layout">
   <aside class="sidebar">
-    <div class="sidebar-head">
-      <div class="lib-tabs">
-        <button class="lib-tab active" id="lt-vanilla" onclick="switchLib('vanilla')">Ванилла</button>
-        <button class="lib-tab" id="lt-custom" onclick="switchLib('custom')">Кастом</button>
-        <button class="lib-tab" id="lt-workbench" onclick="switchLib('workbench')">Верстаки</button>
-      </div>
-      <input type="text" id="searchInput" placeholder="Поиск предмета (например: diamond, sword)..." oninput="renderLibrary()">
-      <div class="selected-brush" id="brushBox">
-        <span>Выбери предмет ниже для вставки в слот</span>
-      </div>
+    <div class="lib-tabs">
+      <button class="mc-btn active" id="lt-vanilla" onclick="switchLib('vanilla')">Ванилла</button>
+      <button class="mc-btn" id="lt-custom" onclick="switchLib('custom')">Кастом</button>
+      <button class="mc-btn" id="lt-workbench" onclick="switchLib('workbench')">Верстаки</button>
+    </div>
+    <input type="text" id="searchInput" placeholder="Поиск предмета..." oninput="renderLibrary()">
+    <div class="selected-brush" id="brushBox">
+      <span>Выберите предмет ниже</span>
     </div>
     <div class="item-grid" id="itemGrid"></div>
   </aside>
 
   <main class="main">
-    <!-- TAB 1: RECIPES -->
+    <!-- TAB 1: RECIPES + INLINE SLOT CUSTOMIZER -->
     <section id="tab-recipes">
-      <div class="card">
+      <div class="mc-panel">
         <h2>Конструктор рецепта</h2>
         <div class="form-grid">
           <label>ID рецепта
@@ -360,34 +457,106 @@
               <option value="true">Бесформенный (Shapeless)</option>
             </select>
           </label>
-          <label id="recCookTimeWrap" class="hidden">Время переплавки (тики, 200 = 10с)
+          <label id="recCookTimeWrap" class="hidden">Время плавки (тики)
             <input type="number" id="recCookTime" value="200" min="1">
           </label>
           <label id="recXpWrap" class="hidden">Опыт
             <input type="number" id="recXp" value="0.5" step="0.1" min="0">
           </label>
-          <label id="recAnvilWrap" class="hidden">Стоимость (уровни опыта)
+          <label id="recAnvilWrap" class="hidden">Уровни опыта
             <input type="number" id="recAnvilCost" value="5" min="1">
           </label>
-          <label>Кол-во результата
-            <input type="number" id="recResultCount" value="1" min="1" max="99" onchange="updateResultCount()">
-          </label>
         </div>
 
-        <div class="craft-area">
-          <div class="grid-slots" id="recipeGrid"></div>
-          <div class="arrow">➜</div>
-          <div class="slot result-slot" id="resultSlot" onclick="setResultSlot()" oncontextmenu="clearResultSlot(event)" title="ЛКМ — задать результат, ПКМ — очистить"></div>
-        </div>
-        <div class="hint">ЛКМ по слоту — поставить выбранный предмет из библиотеки слева. ПКМ по слоту — очистить.</div>
+        <div class="craft-studio-row">
+          <div>
+            <div class="craft-area">
+              <div class="grid-slots" id="recipeGrid"></div>
+              <div class="arrow">➜</div>
+              <div class="mc-slot result-slot" id="resultSlot" onclick="onClickResultSlot()" oncontextmenu="clearResultSlot(event)" title="ЛКМ — поставить / настроить предмет, ПКМ — очистить"></div>
+            </div>
+            <div class="hint">
+              ЛКМ по пустой ячейке — поставить предмет.<br>
+              ЛКМ по занятой ячейке — открыть кастомизацию справа.<br>
+              Shift+ЛКМ — заменить предмет. ПКМ — очистить.
+            </div>
+          </div>
 
-        <div style="margin-top: 14px; display: flex; gap: 10px;">
-          <button class="btn" onclick="saveRecipe()">Сохранить рецепт</button>
-          <button class="btn btn-secondary" onclick="clearRecipeForm()">Очистить сетку</button>
+          <!-- INLINE SLOT ITEM CUSTOMIZER -->
+          <div class="slot-inspector" id="slotInspector">
+            <h3>
+              <span id="inspTitle">Кастомизация ячейки</span>
+              <span id="inspBadge" style="font-size:10px;color:#55ffff;"></span>
+            </h3>
+            <div id="inspEmpty" style="color:#94a3b8;font-size:11px;padding:12px 0;">
+              Нажмите на любой предмет в сетке крафта или в слоте результата, чтобы настроить его название, описание, зачарования, атрибуты и количество прямо здесь.
+            </div>
+            <div id="inspForm" class="hidden">
+              <div class="form-grid" style="margin-bottom:8px;">
+                <label>Кол-во
+                  <input type="number" id="inCount" value="1" min="1" max="99">
+                </label>
+                <label>ID кастом-предмета
+                  <input type="text" id="inId" placeholder="auto_id">
+                </label>
+                <label>Название (&amp;, &amp;#RRGGBB)
+                  <input type="text" id="inName" placeholder="&bНазвание предмета">
+                </label>
+                <label>CustomModelData
+                  <input type="number" id="inCmd" placeholder="опц.">
+                </label>
+                <label>Макс. стак
+                  <input type="number" id="inStack" min="1" max="99" placeholder="64">
+                </label>
+                <label>Glint (Свечение)
+                  <select id="inGlint">
+                    <option value="default">По умолч.</option>
+                    <option value="true">Вкл</option>
+                    <option value="false">Выкл</option>
+                  </select>
+                </label>
+                <label>Неразрушимый
+                  <select id="inUnbreakable">
+                    <option value="false">Нет</option>
+                    <option value="true">Да</option>
+                  </select>
+                </label>
+              </div>
+              <label style="margin-bottom:8px;">Описание (Lore, по строкам)
+                <textarea id="inLore" rows="2" placeholder="&7Описание предмета"></textarea>
+              </label>
+
+              <div style="margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <span style="font-size:10px;color:#ffff55;">Зачарования</span>
+                  <button class="mc-btn" type="button" style="padding:3px 8px;font-size:10px;" onclick="addInlineEnchant()">+ Чара</button>
+                </div>
+                <div id="inEnchants"></div>
+              </div>
+
+              <div style="margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <span style="font-size:10px;color:#ffff55;">Атрибуты</span>
+                  <button class="mc-btn" type="button" style="padding:3px 8px;font-size:10px;" onclick="addInlineAttr()">+ Атрибут</button>
+                </div>
+                <div id="inAttrs"></div>
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="mc-btn green" type="button" onclick="applySlotCustomization()">Применить к ячейке</button>
+                <button class="mc-btn" type="button" onclick="replaceActiveSlotWithBrush()">Заменить на кисть</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button class="mc-btn green" onclick="saveRecipe()">Сохранить рецепт</button>
+          <button class="mc-btn" onclick="clearRecipeForm()">Очистить сетку</button>
         </div>
       </div>
 
-      <div class="card" style="margin-top: 16px;">
+      <div class="mc-panel" style="margin-top: 14px;">
         <h2>Сохранённые рецепты (<span id="recipesCount">0</span>)</h2>
         <div class="list-table" id="recipesList"></div>
       </div>
@@ -395,25 +564,25 @@
 
     <!-- TAB 2: CUSTOM ITEMS -->
     <section id="tab-items" class="hidden">
-      <div class="card">
+      <div class="mc-panel">
         <h2>Конструктор кастомного предмета</h2>
         <div class="form-grid">
-          <label>ID предмета (латиница)
+          <label>ID предмета
             <input type="text" id="ciId" placeholder="obsidian_blade">
           </label>
-          <label>Базовый материал (кликни предмет слева или введи)
-            <div style="display:flex;gap:6px;">
+          <label>Базовый материал
+            <div style="display:flex;gap:4px;">
               <input type="text" id="ciMat" value="minecraft:diamond_sword">
-              <button class="btn btn-secondary" type="button" onclick="pickBrushAsMaterial()">Взять</button>
+              <button class="mc-btn" type="button" onclick="pickBrushAsMaterial()">Взять</button>
             </div>
           </label>
-          <label>Название (&amp;, &amp;#RRGGBB, &lt;gradient:...&gt;)
+          <label>Название
             <input type="text" id="ciName" placeholder="<gradient:#38BDF8:#818CF8>&lОбсидиановый клинок</gradient>">
           </label>
-          <label>CustomModelData (опционально)
+          <label>CustomModelData
             <input type="number" id="ciCmd" placeholder="1001">
           </label>
-          <label>Макс. размер стака (1-99, опционально)
+          <label>Макс. стак (1-99)
             <input type="number" id="ciStack" min="1" max="99" placeholder="64">
           </label>
           <label>Свечение (Glint)
@@ -423,41 +592,37 @@
               <option value="false">Без свечения</option>
             </select>
           </label>
-          <label>Неразрушимый (Unbreakable)
+          <label>Неразрушимый
             <select id="ciUnbreakable">
               <option value="false">Нет</option>
               <option value="true">Да</option>
             </select>
           </label>
         </div>
-
-        <label style="margin-bottom: 14px;">Описание (Lore, каждая строка отдельно)
-          <textarea id="ciLore" rows="3" placeholder="&7Выкован в недрах мира&#10;&bОсобый предмет GRWM"></textarea>
+        <label style="margin-bottom:10px;">Описание (Lore)
+          <textarea id="ciLore" rows="3" placeholder="&7Описание предмета"></textarea>
         </label>
-
-        <div style="margin-bottom: 14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-size:13px;font-weight:600;">Зачарования</span>
-            <button class="btn btn-secondary" type="button" onclick="addEnchantRow()">+ Добавить чару</button>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:11px;font-weight:700;">Зачарования</span>
+            <button class="mc-btn" type="button" onclick="addEnchantRow('ciEnchants')">+ Добавить чару</button>
           </div>
           <div id="ciEnchants"></div>
         </div>
-
-        <div style="margin-bottom: 14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-size:13px;font-weight:600;">Атрибуты</span>
-            <button class="btn btn-secondary" type="button" onclick="addAttrRow()">+ Добавить атрибут</button>
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:11px;font-weight:700;">Атрибуты</span>
+            <button class="mc-btn" type="button" onclick="addAttrRow('ciAttrs')">+ Добавить атрибут</button>
           </div>
           <div id="ciAttrs"></div>
         </div>
-
-        <div style="display:flex;gap:10px;">
-          <button class="btn" onclick="saveCustomItem()">Сохранить предмет</button>
-          <button class="btn btn-secondary" onclick="resetItemForm()">Новый предмет</button>
+        <div style="display:flex;gap:8px;">
+          <button class="mc-btn green" onclick="saveCustomItem()">Сохранить предмет</button>
+          <button class="mc-btn" onclick="resetItemForm()">Новый предмет</button>
         </div>
       </div>
 
-      <div class="card" style="margin-top: 16px;">
+      <div class="mc-panel" style="margin-top: 14px;">
         <h2>Библиотека кастомных предметов (<span id="customItemsCount">0</span>)</h2>
         <div class="list-table" id="customItemsList"></div>
       </div>
@@ -465,7 +630,7 @@
 
     <!-- TAB 3: WORKBENCHES -->
     <section id="tab-workbenches" class="hidden">
-      <div class="card">
+      <div class="mc-panel">
         <h2>Конструктор кастомного верстака</h2>
         <div class="form-grid">
           <label>ID верстака
@@ -475,34 +640,34 @@
             <input type="text" id="wbName" placeholder="<gradient:#38BDF8:#818CF8>&lМега-верстак 5x5</gradient>">
           </label>
           <label>Блок в мире
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:4px;">
               <input type="text" id="wbBlock" value="minecraft:crafting_table">
-              <button class="btn btn-secondary" type="button" onclick="pickBrushAsBlock()">Взять</button>
+              <button class="mc-btn" type="button" onclick="pickBrushAsBlock()">Взять</button>
             </div>
           </label>
-          <label>Ширина сетки (2-5)
+          <label>Ширина (2-5)
             <input type="number" id="wbWidth" value="5" min="2" max="5">
           </label>
-          <label>Высота сетки (2-5)
+          <label>Высота (2-5)
             <input type="number" id="wbHeight" value="5" min="2" max="5">
           </label>
-          <label>Свечение предмета (Glint)
+          <label>Свечение (Glint)
             <select id="wbGlint">
               <option value="true">Да</option>
               <option value="false">Нет</option>
             </select>
           </label>
         </div>
-        <label style="margin-bottom: 14px;">Описание (Lore)
+        <label style="margin-bottom:10px;">Описание (Lore)
           <textarea id="wbLore" rows="2" placeholder="&7Поставьте в мир и нажмите ПКМ"></textarea>
         </label>
-        <div style="display:flex;gap:10px;">
-          <button class="btn" onclick="saveWorkbench()">Сохранить верстак</button>
-          <button class="btn btn-secondary" onclick="resetWorkbenchForm()">Новый верстак</button>
+        <div style="display:flex;gap:8px;">
+          <button class="mc-btn green" onclick="saveWorkbench()">Сохранить верстак</button>
+          <button class="mc-btn" onclick="resetWorkbenchForm()">Новый верстак</button>
         </div>
       </div>
 
-      <div class="card" style="margin-top: 16px;">
+      <div class="mc-panel" style="margin-top: 14px;">
         <h2>Кастомные верстаки (<span id="workbenchesCount">0</span>)</h2>
         <div class="list-table" id="workbenchesList"></div>
       </div>
@@ -528,6 +693,8 @@ let brush = { type: 'vanilla', id: 'minecraft:diamond', count: 1 };
 let gridW = 3, gridH = 3;
 let gridSlots = [];
 let resultRef = null;
+// Active slot being customized inline: { kind: 'grid', index: N } or { kind: 'result' } or null
+let activeEditSlot = null;
 
 async function api(url, opts = {}) {
   opts.headers = Object.assign({ 'X-GRWM-Token': token, 'Content-Type': 'application/json' }, opts.headers || {});
@@ -545,7 +712,7 @@ function toast(msg) {
   window._t = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-function iconUrls(ref) {
+function resolveMaterial(ref) {
   let matId = ref.id || 'minecraft:barrier';
   if (ref.type === 'custom') {
     const ci = state.customItems.find(x => x.id === ref.id);
@@ -554,20 +721,24 @@ function iconUrls(ref) {
     const wb = state.workbenches.find(x => x.id === ref.id);
     matId = wb ? wb.block : 'minecraft:crafting_table';
   }
+  return matId;
+}
+
+function iconUrls(ref) {
+  const matId = resolveMaterial(ref);
   const name = matId.includes(':') ? matId.split(':')[1] : matId;
-  const cdn = state.iconCdnBase;
   return [
     `/icons/item/${name}.png`,
     `/icons/block/${name}.png`,
-    `${cdn}/item/${name}.png`,
-    `${cdn}/block/${name}.png`,
-    `${cdn}/block/${name}_top.png`,
-    `${cdn}/block/${name}_front.png`
+    `/icons/block/${name}_top.png`,
+    `/icons/block/${name}_front.png`,
+    `/icons/block/${name}_side.png`
   ];
 }
 
-function createIconImg(ref) {
+function createIconImg(ref, cls = '') {
   const img = document.createElement('img');
+  if (cls) img.className = cls;
   const urls = iconUrls(ref);
   let idx = 0;
   img.src = urls[0];
@@ -579,19 +750,20 @@ function createIconImg(ref) {
   return img;
 }
 
-async function bootstrap() {
+async function bootstrap(keepGrid = false) {
   try {
     state = await api('/api/bootstrap');
     document.getElementById('adminBadge').textContent = 'Админ: ' + state.adminName;
     refreshBenchDropdown();
     renderBrush();
     renderLibrary();
-    onStationChange();
+    if (!keepGrid) onStationChange();
+    else renderRecipeGrid();
     renderRecipesList();
     renderCustomItemsList();
     renderWorkbenchesList();
   } catch (e) {
-    toast('Ошибка загрузки: ' + e.message);
+    toast('Ошибка: ' + e.message);
   }
 }
 
@@ -599,7 +771,7 @@ function switchTab(name) {
   ['recipes', 'items', 'workbenches'].forEach(t => {
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
   });
-  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+  document.querySelectorAll('.tabs .mc-btn').forEach((b, i) => {
     b.classList.toggle('active', ['recipes', 'items', 'workbenches'][i] === name);
   });
 }
@@ -617,7 +789,7 @@ function renderBrush() {
   box.innerHTML = '';
   box.appendChild(createIconImg(brush));
   const info = document.createElement('div');
-  info.innerHTML = `<strong>Выбрано (${brush.type}):</strong><br><span>${brush.id}</span>`;
+  info.innerHTML = `<div style="color:#ffff55;">Кисть (${brush.type}):</div><div>${brush.id}</div>`;
   box.appendChild(info);
 }
 
@@ -630,7 +802,7 @@ function renderLibrary() {
   if (libMode === 'vanilla') {
     list = state.vanillaItems
       .filter(i => !q || i.id.toLowerCase().includes(q))
-      .slice(0, 200)
+      .slice(0, 250)
       .map(i => ({ type: 'vanilla', id: i.id, label: i.id }));
   } else if (libMode === 'custom') {
     list = state.customItems
@@ -644,7 +816,7 @@ function renderLibrary() {
 
   for (const item of list) {
     const el = document.createElement('div');
-    el.className = 'lib-item' + (brush.type === item.type && brush.id === item.id ? ' selected' : '');
+    el.className = 'mc-slot' + (brush.type === item.type && brush.id === item.id ? ' selected' : '');
     el.title = item.label;
     el.appendChild(createIconImg(item));
     if (item.type !== 'vanilla') {
@@ -664,6 +836,7 @@ function renderLibrary() {
 
 function refreshBenchDropdown() {
   const sel = document.getElementById('recBenchId');
+  const prev = sel.value;
   sel.innerHTML = '';
   for (const wb of state.workbenches) {
     const opt = document.createElement('option');
@@ -671,6 +844,7 @@ function refreshBenchDropdown() {
     opt.textContent = `${wb.id} (${wb.width}x${wb.height})`;
     sel.appendChild(opt);
   }
+  if (prev) sel.value = prev;
 }
 
 function onStationChange() {
@@ -695,34 +869,51 @@ function onStationChange() {
   else { gridW = 1; gridH = 1; }
 
   gridSlots = new Array(gridW * gridH).fill(null);
+  activeEditSlot = null;
+  renderInspector();
   renderRecipeGrid();
 }
 
 function renderRecipeGrid() {
   const el = document.getElementById('recipeGrid');
-  el.style.gridTemplateColumns = `repeat(${gridW}, 54px)`;
+  el.style.gridTemplateColumns = `repeat(${gridW}, 52px)`;
   el.innerHTML = '';
   for (let i = 0; i < gridW * gridH; i++) {
     const slot = document.createElement('div');
-    slot.className = 'slot';
+    const isEditing = activeEditSlot && activeEditSlot.kind === 'grid' && activeEditSlot.index === i;
+    slot.className = 'mc-slot' + (isEditing ? ' editing' : '');
     const ref = gridSlots[i];
     if (ref) {
       slot.appendChild(createIconImg(ref));
-      slot.title = `${ref.type}: ${ref.id} x${ref.count}`;
+      slot.title = `${ref.type}: ${ref.id} x${ref.count} (ЛКМ — настроить, ПКМ — очистить)`;
       if (ref.count > 1) {
         const c = document.createElement('span');
         c.className = 'slot-count';
         c.textContent = ref.count;
         slot.appendChild(c);
       }
+      if (ref.type !== 'vanilla') {
+        const dot = document.createElement('span');
+        dot.className = 'tag-dot';
+        dot.textContent = ref.type === 'custom' ? 'C' : 'W';
+        slot.appendChild(dot);
+      }
     }
-    slot.onclick = () => {
-      gridSlots[i] = { type: brush.type, id: brush.id, count: 1 };
+    slot.onclick = (e) => {
+      if (!gridSlots[i] || e.shiftKey) {
+        gridSlots[i] = { type: brush.type, id: brush.id, count: 1 };
+      }
+      activeEditSlot = { kind: 'grid', index: i };
+      renderInspector();
       renderRecipeGrid();
     };
     slot.oncontextmenu = (e) => {
       e.preventDefault();
       gridSlots[i] = null;
+      if (activeEditSlot && activeEditSlot.kind === 'grid' && activeEditSlot.index === i) {
+        activeEditSlot = null;
+        renderInspector();
+      }
       renderRecipeGrid();
     };
     el.appendChild(slot);
@@ -732,6 +923,8 @@ function renderRecipeGrid() {
 
 function renderResultSlot() {
   const el = document.getElementById('resultSlot');
+  const isEditing = activeEditSlot && activeEditSlot.kind === 'result';
+  el.className = 'mc-slot result-slot' + (isEditing ? ' editing' : '');
   el.innerHTML = '';
   if (resultRef) {
     el.appendChild(createIconImg(resultRef));
@@ -743,22 +936,153 @@ function renderResultSlot() {
   }
 }
 
-function setResultSlot() {
-  const count = Math.max(1, parseInt(document.getElementById('recResultCount').value || '1', 10));
-  resultRef = { type: brush.type, id: brush.id, count };
-  renderResultSlot();
+function onClickResultSlot(e) {
+  if (!resultRef || (e && e.shiftKey)) {
+    resultRef = { type: brush.type, id: brush.id, count: 1 };
+  }
+  activeEditSlot = { kind: 'result' };
+  renderInspector();
+  renderRecipeGrid();
 }
 
 function clearResultSlot(e) {
   e.preventDefault();
   resultRef = null;
+  if (activeEditSlot && activeEditSlot.kind === 'result') {
+    activeEditSlot = null;
+    renderInspector();
+  }
   renderResultSlot();
 }
 
-function updateResultCount() {
-  if (resultRef) {
-    resultRef.count = Math.max(1, parseInt(document.getElementById('recResultCount').value || '1', 10));
-    renderResultSlot();
+function getActiveRef() {
+  if (!activeEditSlot) return null;
+  return activeEditSlot.kind === 'result' ? resultRef : gridSlots[activeEditSlot.index];
+}
+
+function setActiveRef(ref) {
+  if (!activeEditSlot) return;
+  if (activeEditSlot.kind === 'result') resultRef = ref;
+  else gridSlots[activeEditSlot.index] = ref;
+}
+
+function renderInspector() {
+  const ref = getActiveRef();
+  const emptyEl = document.getElementById('inspEmpty');
+  const formEl = document.getElementById('inspForm');
+  const badge = document.getElementById('inspBadge');
+
+  if (!ref) {
+    emptyEl.classList.remove('hidden');
+    formEl.classList.add('hidden');
+    badge.textContent = '';
+    return;
+  }
+
+  emptyEl.classList.add('hidden');
+  formEl.classList.remove('hidden');
+  badge.textContent = activeEditSlot.kind === 'result' ? 'РЕЗУЛЬТАТ' : `СЛОТ #${activeEditSlot.index + 1}`;
+
+  document.getElementById('inCount').value = ref.count || 1;
+  document.getElementById('inEnchants').innerHTML = '';
+  document.getElementById('inAttrs').innerHTML = '';
+
+  const existing = ref.type === 'custom' ? state.customItems.find(x => x.id === ref.id) : null;
+  if (existing) {
+    document.getElementById('inId').value = existing.id;
+    document.getElementById('inName').value = existing.name || '';
+    document.getElementById('inLore').value = (existing.lore || []).join('\n');
+    document.getElementById('inCmd').value = existing.customModelData ?? '';
+    document.getElementById('inStack').value = existing.maxStackSize ?? '';
+    document.getElementById('inGlint').value = existing.glint === null || existing.glint === undefined ? 'default' : String(existing.glint);
+    document.getElementById('inUnbreakable').value = String(!!existing.unbreakable);
+    Object.entries(existing.enchantments || {}).forEach(([k, v]) => addEnchantRow('inEnchants', k, v));
+    (existing.attributes || []).forEach(a => addAttrRow('inAttrs', a.attribute, a.amount, a.operation, a.slot));
+  } else {
+    const baseName = (ref.id.includes(':') ? ref.id.split(':')[1] : ref.id);
+    document.getElementById('inId').value = baseName + '_custom';
+    document.getElementById('inName').value = '';
+    document.getElementById('inLore').value = '';
+    document.getElementById('inCmd').value = '';
+    document.getElementById('inStack').value = '';
+    document.getElementById('inGlint').value = 'default';
+    document.getElementById('inUnbreakable').value = 'false';
+  }
+}
+
+function addInlineEnchant() { addEnchantRow('inEnchants'); }
+function addInlineAttr() { addAttrRow('inAttrs'); }
+
+function replaceActiveSlotWithBrush() {
+  if (!activeEditSlot) return;
+  setActiveRef({ type: brush.type, id: brush.id, count: 1 });
+  renderInspector();
+  renderRecipeGrid();
+}
+
+async function applySlotCustomization() {
+  const ref = getActiveRef();
+  if (!ref) return;
+
+  const count = Math.max(1, Math.min(99, parseInt(document.getElementById('inCount').value || '1', 10)));
+  const name = document.getElementById('inName').value.trim();
+  const loreRaw = document.getElementById('inLore').value.trim();
+  const cmdRaw = document.getElementById('inCmd').value.trim();
+  const stackRaw = document.getElementById('inStack').value.trim();
+  const glintVal = document.getElementById('inGlint').value;
+  const unbreakable = document.getElementById('inUnbreakable').value === 'true';
+
+  const enchantments = {};
+  document.querySelectorAll('#inEnchants .inline-row-2').forEach(r => {
+    const k = r.children[0].value;
+    const v = parseInt(r.children[1].value || '1', 10);
+    if (k && v > 0) enchantments[k] = v;
+  });
+
+  const attributes = [];
+  document.querySelectorAll('#inAttrs .inline-row').forEach(r => {
+    attributes.push({
+      attribute: r.children[0].value,
+      amount: parseFloat(r.children[1].value || '0'),
+      operation: r.children[2].value,
+      slot: r.children[3].value
+    });
+  });
+
+  const hasCustomProps = name || loreRaw || cmdRaw || stackRaw || glintVal !== 'default' || unbreakable
+    || Object.keys(enchantments).length > 0 || attributes.length > 0;
+
+  if (!hasCustomProps && ref.type !== 'custom') {
+    ref.count = count;
+    setActiveRef(ref);
+    renderRecipeGrid();
+    toast('Количество обновлено: x' + count);
+    return;
+  }
+
+  const customId = (document.getElementById('inId').value.trim() || ('item_' + Date.now()));
+  const material = resolveMaterial(ref);
+  const itemBody = {
+    id: customId,
+    material,
+    name,
+    lore: loreRaw ? loreRaw.split('\n') : [],
+    enchantments,
+    attributes,
+    unbreakable,
+    glint: glintVal === 'default' ? null : (glintVal === 'true'),
+    customModelData: cmdRaw ? parseInt(cmdRaw, 10) : null,
+    maxStackSize: stackRaw ? parseInt(stackRaw, 10) : null
+  };
+
+  try {
+    const saved = await api('/api/items', { method: 'POST', body: JSON.stringify(itemBody) });
+    setActiveRef({ type: 'custom', id: saved.item.id, count });
+    await bootstrap(true);
+    renderInspector();
+    toast('Кастомный предмет «' + saved.item.id + '» применён к ячейке!');
+  } catch (e) {
+    toast('Ошибка: ' + e.message);
   }
 }
 
@@ -766,13 +1090,15 @@ function clearRecipeForm() {
   document.getElementById('recId').value = '';
   gridSlots = new Array(gridW * gridH).fill(null);
   resultRef = null;
+  activeEditSlot = null;
+  renderInspector();
   renderRecipeGrid();
 }
 
 async function saveRecipe() {
   const id = document.getElementById('recId').value.trim();
   if (!id) return toast('Введите ID рецепта');
-  if (!resultRef) return toast('Задайте предмет результата (кликните по золотому слоту)');
+  if (!resultRef) return toast('Задайте предмет результата (кликните по золотой ячейке)');
 
   const st = document.getElementById('recStation').value;
   const shapeless = document.getElementById('recShapeless').value === 'true';
@@ -795,7 +1121,7 @@ async function saveRecipe() {
   try {
     await api('/api/recipes', { method: 'POST', body: JSON.stringify(body) });
     toast('Рецепт сохранён и применён!');
-    await bootstrap();
+    await bootstrap(true);
   } catch (e) {
     toast('Ошибка: ' + e.message);
   }
@@ -810,39 +1136,28 @@ function renderRecipesList() {
     row.className = 'list-row';
     const left = document.createElement('div');
     left.className = 'row-left';
-    if (r.result) left.appendChild(createIconImg(r.result));
+    if (r.result) left.appendChild(createIconImg(r.result, 'row-icon'));
     const stLabel = r.station === 'workbench' ? `Верстак: ${r.workbenchId}` : r.station;
-    left.innerHTML += `<div><strong>${r.id}</strong><div style="font-size:12px;color:#94a3b8">${stLabel} ➜ ${r.result ? r.result.id + ' x' + r.result.count : '?'}</div></div>`;
+    left.innerHTML += `<div><strong>${r.id}</strong><div style="font-size:10px;color:#3f3f3f">${stLabel} ➜ ${r.result ? r.result.id + ' x' + r.result.count : '?'}</div></div>`;
     const actions = document.createElement('div');
     actions.className = 'row-actions';
     const delBtn = document.createElement('button');
-    delBtn.className = 'btn btn-danger';
+    delBtn.className = 'mc-btn red';
     delBtn.textContent = 'Удалить';
     delBtn.onclick = async () => {
       await api('/api/recipes?id=' + encodeURIComponent(r.id), { method: 'DELETE' });
       toast('Рецепт удалён');
-      await bootstrap();
+      await bootstrap(true);
     };
     actions.appendChild(delBtn);
-    row.appendChild(left);
-    row.appendChild(actions);
+    row.append(left, actions);
     list.appendChild(row);
   }
 }
 
-// === CUSTOM ITEMS ===
-function pickBrushAsMaterial() {
-  if (brush.type === 'vanilla') document.getElementById('ciMat').value = brush.id;
-  else toast('Выберите ванильный материал во вкладке «Ванилла»');
-}
-
-function pickBrushAsBlock() {
-  if (brush.type === 'vanilla') document.getElementById('wbBlock').value = brush.id;
-  else toast('Выберите ванильный блок во вкладке «Ванилла»');
-}
-
-function addEnchantRow(enchId = 'minecraft:sharpness', level = 1) {
-  const wrap = document.getElementById('ciEnchants');
+// === SHARED ENCHANT / ATTR ROW BUILDERS ===
+function addEnchantRow(containerId, enchId = 'minecraft:sharpness', level = 1) {
+  const wrap = document.getElementById(containerId);
   const row = document.createElement('div');
   row.className = 'inline-row-2';
   const sel = document.createElement('select');
@@ -859,16 +1174,16 @@ function addEnchantRow(enchId = 'minecraft:sharpness', level = 1) {
   lvl.max = 255;
   lvl.value = level;
   const rm = document.createElement('button');
-  rm.className = 'btn btn-danger';
+  rm.className = 'mc-btn red';
   rm.type = 'button';
-  rm.textContent = '✕';
+  rm.textContent = 'X';
   rm.onclick = () => row.remove();
   row.append(sel, lvl, rm);
   wrap.appendChild(row);
 }
 
-function addAttrRow(attr = 'minecraft:attack_damage', amount = 5, op = 'ADD_VALUE', slot = 'MAINHAND') {
-  const wrap = document.getElementById('ciAttrs');
+function addAttrRow(containerId, attr = 'minecraft:attack_damage', amount = 5, op = 'ADD_VALUE', slot = 'MAINHAND') {
+  const wrap = document.getElementById(containerId);
   const row = document.createElement('div');
   row.className = 'inline-row';
   const sel = document.createElement('select');
@@ -900,12 +1215,23 @@ function addAttrRow(attr = 'minecraft:attack_damage', amount = 5, op = 'ADD_VALU
     slotSel.appendChild(opt);
   });
   const rm = document.createElement('button');
-  rm.className = 'btn btn-danger';
+  rm.className = 'mc-btn red';
   rm.type = 'button';
-  rm.textContent = '✕';
+  rm.textContent = 'X';
   rm.onclick = () => row.remove();
   row.append(sel, val, opSel, slotSel, rm);
   wrap.appendChild(row);
+}
+
+// === CUSTOM ITEMS TAB ===
+function pickBrushAsMaterial() {
+  if (brush.type === 'vanilla') document.getElementById('ciMat').value = brush.id;
+  else toast('Выберите ванильный материал во вкладке «Ванилла»');
+}
+
+function pickBrushAsBlock() {
+  if (brush.type === 'vanilla') document.getElementById('wbBlock').value = brush.id;
+  else toast('Выберите ванильный блок во вкладке «Ванилла»');
 }
 
 function resetItemForm() {
@@ -963,7 +1289,7 @@ async function saveCustomItem() {
   try {
     await api('/api/items', { method: 'POST', body: JSON.stringify(body) });
     toast('Предмет сохранён!');
-    await bootstrap();
+    await bootstrap(true);
   } catch (e) {
     toast('Ошибка: ' + e.message);
   }
@@ -978,12 +1304,12 @@ function renderCustomItemsList() {
     row.className = 'list-row';
     const left = document.createElement('div');
     left.className = 'row-left';
-    left.appendChild(createIconImg({ type: 'custom', id: item.id }));
-    left.innerHTML += `<div><strong>${item.id}</strong><div style="font-size:12px;color:#94a3b8">${item.material} • ${item.name || '(без имени)'}</div></div>`;
+    left.appendChild(createIconImg({ type: 'custom', id: item.id }, 'row-icon'));
+    left.innerHTML += `<div><strong>${item.id}</strong><div style="font-size:10px;color:#3f3f3f">${item.material} • ${item.name || '(без имени)'}</div></div>`;
     const actions = document.createElement('div');
     actions.className = 'row-actions';
     const editBtn = document.createElement('button');
-    editBtn.className = 'btn btn-secondary';
+    editBtn.className = 'mc-btn';
     editBtn.textContent = 'Изменить';
     editBtn.onclick = () => {
       resetItemForm();
@@ -995,16 +1321,16 @@ function renderCustomItemsList() {
       document.getElementById('ciStack').value = item.maxStackSize ?? '';
       document.getElementById('ciGlint').value = item.glint === null || item.glint === undefined ? 'default' : String(item.glint);
       document.getElementById('ciUnbreakable').value = String(!!item.unbreakable);
-      Object.entries(item.enchantments || {}).forEach(([k, v]) => addEnchantRow(k, v));
-      (item.attributes || []).forEach(a => addAttrRow(a.attribute, a.amount, a.operation, a.slot));
+      Object.entries(item.enchantments || {}).forEach(([k, v]) => addEnchantRow('ciEnchants', k, v));
+      (item.attributes || []).forEach(a => addAttrRow('ciAttrs', a.attribute, a.amount, a.operation, a.slot));
     };
     const delBtn = document.createElement('button');
-    delBtn.className = 'btn btn-danger';
+    delBtn.className = 'mc-btn red';
     delBtn.textContent = 'Удалить';
     delBtn.onclick = async () => {
       await api('/api/items?id=' + encodeURIComponent(item.id), { method: 'DELETE' });
       toast('Предмет удалён');
-      await bootstrap();
+      await bootstrap(true);
     };
     actions.append(editBtn, delBtn);
     row.append(left, actions);
@@ -1012,7 +1338,7 @@ function renderCustomItemsList() {
   }
 }
 
-// === WORKBENCHES ===
+// === WORKBENCHES TAB ===
 function resetWorkbenchForm() {
   document.getElementById('wbId').value = '';
   document.getElementById('wbName').value = '';
@@ -1039,7 +1365,7 @@ async function saveWorkbench() {
   try {
     await api('/api/workbenches', { method: 'POST', body: JSON.stringify(body) });
     toast('Верстак сохранён!');
-    await bootstrap();
+    await bootstrap(true);
   } catch (e) {
     toast('Ошибка: ' + e.message);
   }
@@ -1054,17 +1380,17 @@ function renderWorkbenchesList() {
     row.className = 'list-row';
     const left = document.createElement('div');
     left.className = 'row-left';
-    left.appendChild(createIconImg({ type: 'workbench', id: wb.id }));
-    left.innerHTML += `<div><strong>${wb.id}</strong> (${wb.width}x${wb.height})<div style="font-size:12px;color:#94a3b8">${wb.block}</div></div>`;
+    left.appendChild(createIconImg({ type: 'workbench', id: wb.id }, 'row-icon'));
+    left.innerHTML += `<div><strong>${wb.id}</strong> (${wb.width}x${wb.height})<div style="font-size:10px;color:#3f3f3f">${wb.block}</div></div>`;
     const actions = document.createElement('div');
     actions.className = 'row-actions';
     const delBtn = document.createElement('button');
-    delBtn.className = 'btn btn-danger';
+    delBtn.className = 'mc-btn red';
     delBtn.textContent = 'Удалить';
     delBtn.onclick = async () => {
       await api('/api/workbenches?id=' + encodeURIComponent(wb.id), { method: 'DELETE' });
       toast('Верстак удалён');
-      await bootstrap();
+      await bootstrap(true);
     };
     actions.appendChild(delBtn);
     row.append(left, actions);
@@ -1075,7 +1401,7 @@ function renderWorkbenchesList() {
 async function reloadServer() {
   try {
     const res = await api('/api/reload', { method: 'POST' });
-    toast('Крафты обновлены на сервере! Всего рецептов: ' + res.recipesCount);
+    toast('Крафты обновлены! Рецептов: ' + res.recipesCount);
   } catch (e) {
     toast('Ошибка: ' + e.message);
   }

@@ -209,17 +209,31 @@ public final class CraftWebServer {
             sendText(ex, 400, "text/plain", "Bad path");
             return;
         }
+        // 1. Check user override folder config/grwm/web-icons/
         Path file = CraftStorage.WEB_ICONS_DIR.resolve(path).normalize();
-        if (!file.startsWith(CraftStorage.WEB_ICONS_DIR) || !Files.isRegularFile(file)) {
-            sendText(ex, 404, "text/plain", "Not found");
+        if (file.startsWith(CraftStorage.WEB_ICONS_DIR) && Files.isRegularFile(file)) {
+            byte[] bytes = Files.readAllBytes(file);
+            ex.getResponseHeaders().set("Content-Type", "image/png");
+            ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+            ex.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = ex.getResponseBody()) {
+                os.write(bytes);
+            }
             return;
         }
-        byte[] bytes = Files.readAllBytes(file);
-        ex.getResponseHeaders().set("Content-Type", "image/png");
-        ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
-        ex.sendResponseHeaders(200, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
+        // 2. Serve embedded 26.4 icons bundled directly inside the mod jar
+        try (InputStream is = CraftWebServer.class.getResourceAsStream("/web/icons/" + path)) {
+            if (is == null) {
+                sendText(ex, 404, "text/plain", "Not found");
+                return;
+            }
+            byte[] bytes = is.readAllBytes();
+            ex.getResponseHeaders().set("Content-Type", "image/png");
+            ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+            ex.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = ex.getResponseBody()) {
+                os.write(bytes);
+            }
         }
     }
 

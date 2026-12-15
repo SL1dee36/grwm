@@ -65,10 +65,10 @@ public class CustomWorkbenchMenu extends ChestMenu {
         }
 
         ItemStack info = new ItemStack(Items.CRAFTING_TABLE);
-        info.set(DataComponents.CUSTOM_NAME, TextFormatter.format(bench.name));
+        info.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(bench.name));
         info.set(DataComponents.LORE, new ItemLore(List.of(
-                TextFormatter.format("&7Сетка крафта: &b" + bench.width + "x" + bench.height),
-                TextFormatter.format("&7Выложите ингредиенты слева")
+                TextFormatter.formatNoItalic("&7Сетка крафта: &b" + bench.width + "x" + bench.height),
+                TextFormatter.formatNoItalic("&7Выложите ингредиенты слева")
         )));
         container.setItem(INFO_SLOT, info);
         container.setItem(RESULT_SLOT, ItemStack.EMPTY);

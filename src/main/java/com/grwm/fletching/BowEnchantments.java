@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import java.util.List;
@@ -19,22 +20,41 @@ public final class BowEnchantments {
             ResourceKey<Enchantment> key,
             String displayName,
             String description,
-            int maxLevel
+            int maxLevel,
+            ResourceKey<Enchantment> incompatibleWith,
+            String incompatibleName
     ) {
     }
 
     public static final ResourceKey<Enchantment> TRIPLE_SHOT = key("triple_shot");
     public static final ResourceKey<Enchantment> LIGHTNING = key("lightning");
-    public static final ResourceKey<Enchantment> BOW_PIERCING = key("bow_piercing");
-    public static final ResourceKey<Enchantment> ACCURACY = key("accuracy");
     public static final ResourceKey<Enchantment> FROST_ASPECT = key("frost_aspect");
 
     public static final List<BowEnchantDef> ALL = List.of(
-            new BowEnchantDef(TRIPLE_SHOT, "Тройной выстрел", "Выпускает 3 стрелы веером за один выстрел", 1),
-            new BowEnchantDef(LIGHTNING, "Молниеносность", "Призывает молнию при попадании стрелы", 2),
-            new BowEnchantDef(BOW_PIERCING, "Пробиваемость", "Стрелы пробивают цели насквозь", 3),
-            new BowEnchantDef(ACCURACY, "Точность", "Убирает разброс и ускоряет полёт стрелы", 3),
-            new BowEnchantDef(FROST_ASPECT, "Заговор льда", "Замораживает и замедляет цель при попадании", 2)
+            new BowEnchantDef(
+                    TRIPLE_SHOT,
+                    "Тройной выстрел",
+                    "Выпускает 3 стрелы вертикальным веером",
+                    1,
+                    LIGHTNING,
+                    "Молниеносность"
+            ),
+            new BowEnchantDef(
+                    LIGHTNING,
+                    "Молниеносность",
+                    "Призывает молнию при попадании стрелы",
+                    2,
+                    TRIPLE_SHOT,
+                    "Тройной выстрел"
+            ),
+            new BowEnchantDef(
+                    FROST_ASPECT,
+                    "Заморозка",
+                    "Замораживает и замедляет цель при попадании",
+                    2,
+                    Enchantments.FLAME,
+                    "Воспламенение"
+            )
     );
 
     private BowEnchantments() {

@@ -74,13 +74,13 @@ public final class CustomItemFactory {
         ItemStack stack = new ItemStack(baseItem, Math.max(1, count));
 
         if (def.name != null && !def.name.isBlank()) {
-            stack.set(DataComponents.CUSTOM_NAME, TextFormatter.format(def.name));
+            stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(def.name));
         }
 
         if (def.lore != null && !def.lore.isEmpty()) {
             List<Component> loreLines = new ArrayList<>(def.lore.size());
             for (String line : def.lore) {
-                loreLines.add(TextFormatter.format(line));
+                loreLines.add(TextFormatter.formatNoItalic(line));
             }
             stack.set(DataComponents.LORE, new ItemLore(loreLines));
         }
@@ -154,15 +154,15 @@ public final class CustomItemFactory {
         }
 
         ItemStack stack = new ItemStack(baseItem, Math.max(1, count));
-        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.format(def.name != null && !def.name.isBlank() ? def.name : "&b" + def.id));
+        stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(def.name != null && !def.name.isBlank() ? def.name : "&b" + def.id));
 
         List<Component> lore = new ArrayList<>();
         if (def.lore != null && !def.lore.isEmpty()) {
             for (String line : def.lore) {
-                lore.add(TextFormatter.format(line));
+                lore.add(TextFormatter.formatNoItalic(line));
             }
         } else {
-            lore.add(TextFormatter.format("&7Верстак &b" + def.width + "x" + def.height));
+            lore.add(TextFormatter.formatNoItalic("&7Верстак &b" + def.width + "x" + def.height));
         }
         stack.set(DataComponents.LORE, new ItemLore(lore));
 
