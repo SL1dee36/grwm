@@ -27,6 +27,7 @@ import com.grwm.fletching.FletchingTableManager;
 import com.grwm.mobs.AdaptiveMobManager;
 import com.grwm.resourcepack.GrwmResourcePackServer;
 import com.grwm.util.TextFormatter;
+import com.grwm.weapons.CustomWeaponsManager;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -53,7 +54,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.8.0-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.9.0-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -75,6 +76,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
         WeatherManager.register();
         GrwmResourcePackServer.register();
         DimensionPortalManager.register();
+        CustomWeaponsManager.register();
 
         registerCommands();
     }

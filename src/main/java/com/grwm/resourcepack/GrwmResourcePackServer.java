@@ -126,6 +126,11 @@ public final class GrwmResourcePackServer {
                     """.formatted(major, Math.max(1, major - 5), major + 5, minor);
             putText(zos, "pack.mcmeta", mcmeta);
 
+            // Embedded user-provided custom textures (Grimoire & Custom Swords)
+            putResource(zos, "/grwm_rp/grimoire.png", "assets/grwm/textures/item/grimoire.png");
+            putResource(zos, "/grwm_rp/crimson_blade.png", "assets/grwm/textures/item/crimson_blade.png");
+            putResource(zos, "/grwm_rp/abyss_blade.png", "assets/grwm/textures/item/abyss_blade.png");
+
             // Pixel-art PNG textures
             putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_side.png", drawCavernFrameSide());
             putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_top.png", drawCavernFrameTop(false));
@@ -151,6 +156,30 @@ public final class GrwmResourcePackServer {
                     """);
 
             // Item models
+            putText(zos, "assets/grwm/models/item/grimoire.json", """
+                    {
+                      "parent": "minecraft:item/generated",
+                      "textures": {
+                        "layer0": "grwm:item/grimoire"
+                      }
+                    }
+                    """);
+            putText(zos, "assets/grwm/models/item/crimson_blade.json", """
+                    {
+                      "parent": "minecraft:item/handheld",
+                      "textures": {
+                        "layer0": "grwm:item/crimson_blade"
+                      }
+                    }
+                    """);
+            putText(zos, "assets/grwm/models/item/abyss_blade.json", """
+                    {
+                      "parent": "minecraft:item/handheld",
+                      "textures": {
+                        "layer0": "grwm:item/abyss_blade"
+                      }
+                    }
+                    """);
             putText(zos, "assets/grwm/models/item/cavern_portal_frame.json", """
                     {
                       "parent": "minecraft:block/cube_bottom_top",
@@ -216,6 +245,7 @@ public final class GrwmResourcePackServer {
 
             // 1.21.4+ / 26.4 items definitions
             for (String name : new String[]{
+                    "grimoire", "crimson_blade", "abyss_blade",
                     "cavern_portal_frame", "cavern_portal_frame_filled",
                     "cavern_tablet", "cavern_portal", "sky_portal"
             }) {
@@ -370,6 +400,18 @@ public final class GrwmResourcePackServer {
         zos.putNextEntry(new ZipEntry(path));
         zos.write(content.getBytes(StandardCharsets.UTF_8));
         zos.closeEntry();
+    }
+
+    private static void putResource(ZipOutputStream zos, String resourcePath, String zipPath) throws IOException {
+        try (var is = GrwmResourcePackServer.class.getResourceAsStream(resourcePath)) {
+            if (is == null) {
+                GrwmMod.LOGGER.warn("Missing embedded RP resource: {}", resourcePath);
+                return;
+            }
+            zos.putNextEntry(new ZipEntry(zipPath));
+            is.transferTo(zos);
+            zos.closeEntry();
+        }
     }
 
     private static void putPng(ZipOutputStream zos, String path, BufferedImage img) throws IOException {

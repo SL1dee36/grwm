@@ -159,7 +159,7 @@ public final class AncientLootManager {
                         .apply(enchFunc)
                         .apply(SetComponentsFunction.setComponent(DataComponents.ITEM_MODEL, AncientEnchantments.GREEN_BOOK_MODEL))
                         .apply(SetComponentsFunction.setComponent(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true))
-                        .apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&dДревняя книга"))));
+                        .apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&dДревний гримуар"))));
 
         tableBuilder.withPool(pool);
     }

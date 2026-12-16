@@ -3,6 +3,7 @@ package com.grwm.mixin;
 import com.grwm.GrwmMod;
 import com.grwm.boss.LeviathanItems;
 import com.grwm.dimensions.DimensionItems;
+import com.grwm.weapons.CustomWeaponsManager;
 import com.grwm.craft.CraftModels;
 import com.grwm.craft.CustomItemFactory;
 import com.grwm.craft.CustomRecipeMatcher;
@@ -56,6 +57,10 @@ public abstract class CraftingMenuCustomMixin {
             result = DimensionItems.createCavernFrame(2);
         } else if (GrwmMod.getConfig().dimensions.enabled && DimensionItems.matchesCavernTabletRecipe(width, height, grid)) {
             result = DimensionItems.createCavernTablet(2);
+        } else if (CustomWeaponsManager.matchesCrimsonRecipe(width, height, grid)) {
+            result = CustomWeaponsManager.createCrimsonBlade();
+        } else if (CustomWeaponsManager.matchesAbyssRecipe(width, height, grid)) {
+            result = CustomWeaponsManager.createAbyssBlade();
         } else {
             CraftModels.CustomRecipeDef match = CustomRecipeMatcher.matchGrid("crafting_3x3", "", width, height, grid);
             if (match == null) {

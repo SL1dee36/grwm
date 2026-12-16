@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 public final class AncientEnchantments {
-    public static final Identifier GREEN_BOOK_MODEL = Identifier.withDefaultNamespace("knowledge_book");
+    public static final Identifier GREEN_BOOK_MODEL = Identifier.fromNamespaceAndPath("grwm", "grimoire");
 
     public record AncientDef(ResourceKey<Enchantment> key, String name, int maxLevel) {
     }
@@ -84,7 +84,7 @@ public final class AncientEnchantments {
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
         book.set(DataComponents.ITEM_MODEL, GREEN_BOOK_MODEL);
         book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        book.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&dДревняя книга"));
+        book.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&dДревний гримуар"));
         lookup(registries, key).ifPresent(holder -> {
             ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
             mutable.set(holder, level);

@@ -5,6 +5,7 @@ import com.grwm.dimensions.DimensionItems;
 import com.grwm.enchants.AncientEnchantments;
 import com.grwm.fletching.BowEnchantments;
 import com.grwm.util.TextFormatter;
+import com.grwm.weapons.CustomWeaponsManager;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,6 +59,8 @@ public class CustomCatalogMenu extends ChestMenu {
         entries.add(LeviathanItems.createUpgrade(1));
         entries.add(DimensionItems.createCavernFrame(1));
         entries.add(DimensionItems.createCavernTablet(1));
+        entries.add(CustomWeaponsManager.createCrimsonBlade());
+        entries.add(CustomWeaponsManager.createAbyssBlade());
 
         player.openMenu(new SimpleMenuProvider(
                 (syncId, inv, p) -> new CustomCatalogMenu(syncId, inv, entries),
