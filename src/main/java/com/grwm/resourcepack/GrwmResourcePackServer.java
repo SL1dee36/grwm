@@ -47,7 +47,9 @@ public final class GrwmResourcePackServer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> stopServer());
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            GrwmConfig.ResourcePackConfig cfg = GrwmMod.getConfig().resourcePack;
+            GrwmConfig config = GrwmMod.getConfig();
+            if (!GrwmConfig.ModulesConfig.isOn(config.modules.resourcePack)) return;
+            GrwmConfig.ResourcePackConfig cfg = config.resourcePack;
             if (!cfg.enabled || packZipBytes == null || packSha1 == null || httpServer == null) return;
 
             String url = "http://" + cfg.host + ":" + cfg.port + "/grwm-rp.zip?h=" + packSha1.substring(0, 8);
@@ -63,7 +65,9 @@ public final class GrwmResourcePackServer {
 
     public static synchronized void startIfEnabled() {
         stopServer();
-        GrwmConfig.ResourcePackConfig cfg = GrwmMod.getConfig().resourcePack;
+        GrwmConfig config = GrwmMod.getConfig();
+        if (!GrwmConfig.ModulesConfig.isOn(config.modules.resourcePack)) return;
+        GrwmConfig.ResourcePackConfig cfg = config.resourcePack;
         if (!cfg.enabled) return;
 
         try {

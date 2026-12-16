@@ -434,7 +434,8 @@ public class GrwmConfig {
         if (!ModulesConfig.isOn(modules.biomeHud)) biomeHud.enabled = false;
         if (!ModulesConfig.isOn(modules.weather)) weather.enabled = false;
         if (!ModulesConfig.isOn(modules.dimensions)) dimensions.enabled = false;
-        if (!ModulesConfig.isOn(modules.resourcePack)) resourcePack.enabled = false;
+        // modules.json is the single source of truth for resourcePack enable/disable
+        resourcePack.enabled = ModulesConfig.isOn(modules.resourcePack);
     }
 
     private void normalize() {

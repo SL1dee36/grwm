@@ -54,7 +54,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.9.0-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.9.1-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -327,6 +327,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 reloadConfig();
                                 TabManager.updateAll(ctx.getSource().getServer());
                                 CraftWebServer.reloadAllAndSync(ctx.getSource().getServer());
+                                GrwmResourcePackServer.startIfEnabled();
                                 ctx.getSource().sendSuccess(
                                         () -> TextFormatter.format("&a[GRWM] Все конфиги и крафты перезагружены (config/grwm/*.json)."),
                                         true
