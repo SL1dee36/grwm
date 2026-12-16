@@ -236,15 +236,18 @@ public final class WeatherManager {
         long tod = getOverworldTime(overworld) % 24000L;
         boolean isNight = tod >= 13000 && tod < 23000;
 
+        boolean hasRainyPlayer = false;
         boolean hasColdPlayer = false;
         boolean hasDesertPlayer = false;
         for (ServerPlayer p : overworld.players()) {
             if (p.isSpectator()) continue;
-            if (isColdBiome(overworld, p.blockPosition())) hasColdPlayer = true;
-            if (isDesertBiome(overworld, p.blockPosition())) hasDesertPlayer = true;
+            BlockPos pos = p.blockPosition();
+            if (isRainyBiome(overworld, pos)) hasRainyPlayer = true;
+            if (isColdBiome(overworld, pos)) hasColdPlayer = true;
+            if (isDesertBiome(overworld, pos)) hasDesertPlayer = true;
         }
 
-        if (cfg.acidRainEnabled) pool.add(CustomWeather.ACID_RAIN);
+        if (cfg.acidRainEnabled && hasRainyPlayer) pool.add(CustomWeather.ACID_RAIN);
         if (cfg.windstormEnabled) pool.add(CustomWeather.WINDSTORM);
         if (cfg.blizzardEnabled && hasColdPlayer) pool.add(CustomWeather.BLIZZARD);
         if (cfg.sandstormEnabled && hasDesertPlayer) pool.add(CustomWeather.SANDSTORM);
@@ -258,6 +261,7 @@ public final class WeatherManager {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             BlockPos pos = p.blockPosition();
+            if (!isRainyBiome(level, pos)) continue;
             if (!level.canSeeSky(pos.above())) continue;
 
             if (tick % 4 == 0) {
@@ -284,7 +288,7 @@ public final class WeatherManager {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             BlockPos pos = p.blockPosition();
-            if (!forcedGlobal && !isColdBiome(level, pos)) continue;
+            if (!isColdBiome(level, pos)) continue;
             if (!level.canSeeSky(pos.above())) continue;
 
             if (tick % 2 == 0) {
@@ -308,7 +312,7 @@ public final class WeatherManager {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             BlockPos pos = p.blockPosition();
-            if (!forcedGlobal && !isDesertBiome(level, pos)) continue;
+            if (!isDesertBiome(level, pos)) continue;
             if (!level.canSeeSky(pos.above())) continue;
 
             if (tick % 2 == 0) {
@@ -395,12 +399,17 @@ public final class WeatherManager {
                 || p.getItemBySlot(EquipmentSlot.FEET).is(Items.LEATHER_BOOTS);
     }
 
+    private static boolean isRainyBiome(ServerLevel level, BlockPos pos) {
+        Holder<Biome> holder = level.getBiome(pos);
+        return holder.value().hasPrecipitation() && !isColdBiome(level, pos);
+    }
+
     private static boolean isColdBiome(ServerLevel level, BlockPos pos) {
         Holder<Biome> holder = level.getBiome(pos);
-        if (holder.value().getBaseTemperature() <= 0.25f) return true;
+        if (holder.value().getBaseTemperature() <= 0.15f) return true;
         return holder.unwrapKey().map(k -> {
             String p = k.identifier().getPath();
-            return p.contains("snow") || p.contains("ice") || p.contains("frozen") || p.contains("grove") || p.contains("peaks");
+            return p.contains("snow") || p.contains("ice") || p.contains("frozen") || p.contains("grove") || p.contains("jagged_peaks");
         }).orElse(false);
     }
 
@@ -408,7 +417,7 @@ public final class WeatherManager {
         Holder<Biome> holder = level.getBiome(pos);
         return holder.unwrapKey().map(k -> {
             String p = k.identifier().getPath();
-            return p.contains("desert") || p.contains("badlands") || p.contains("savanna");
+            return p.contains("desert") || p.contains("badlands");
         }).orElse(false);
     }
 
