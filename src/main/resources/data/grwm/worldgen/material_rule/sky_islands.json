@@ -12,12 +12,7 @@
       },
       "then_run": {
         "type": "minecraft:block",
-        "result_state": {
-          "Name": "minecraft:grass_block",
-          "Properties": {
-            "snowy": "false"
-          }
-        }
+        "result_state": "minecraft:grass_block"
       }
     },
     {
