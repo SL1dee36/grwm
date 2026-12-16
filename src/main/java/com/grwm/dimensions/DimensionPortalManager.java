@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
@@ -92,6 +94,7 @@ public final class DimensionPortalManager {
     private static final Map<String, SavedFrame> FRAMES = new ConcurrentHashMap<>();
     private static final List<SavedPortal> PORTALS = new ArrayList<>();
     private static final Map<UUID, Long> PORTAL_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> CANCEL_BUCKET_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, Vec3> OVERWORLD_RETURN = new ConcurrentHashMap<>();
 
     private DimensionPortalManager() {
@@ -160,17 +163,30 @@ public final class DimensionPortalManager {
                 BlockPos inside = clicked.relative(hitResult.getDirection());
                 if (level.getBlockState(inside).isAir()) {
                     if (tryActivateSkyPortal(level, inside)) {
+                        CANCEL_BUCKET_TICK.put(sp.getUUID(), level.getServer().getTickCount() + 2L);
                         if (!sp.getAbilities().instabuild) {
                             sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
                         }
                         level.playSound(null, inside, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.3f, 1.1f);
                         level.playSound(null, inside, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.3f);
                         savePortals();
-                        return InteractionResult.SUCCESS;
+                        return InteractionResult.CONSUME;
                     }
                 }
             }
 
+            return InteractionResult.PASS;
+        });
+
+        // Prevent BucketItem#use from spilling water on the same click that activated the Sky Portal
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (world.isClientSide() || !(player instanceof ServerPlayer sp)) {
+                return InteractionResult.PASS;
+            }
+            Long blockUntil = CANCEL_BUCKET_TICK.get(sp.getUUID());
+            if (blockUntil != null && world.getServer().getTickCount() <= blockUntil) {
+                return InteractionResult.FAIL;
+            }
             return InteractionResult.PASS;
         });
 
@@ -492,7 +508,7 @@ public final class DimensionPortalManager {
         for (int w = 0; w < width; w++) {
             for (int h = 0; h < height; h++) {
                 BlockPos cell = leftEdge.relative(right, w).above(h);
-                level.setBlock(cell, Blocks.LIGHT.defaultBlockState(), 3);
+                level.setBlock(cell, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.WATERLOGGED, false), 3);
                 portal.blocks.add(new int[]{cell.getX(), cell.getY(), cell.getZ()});
                 portal.displayUuids.add(spawnBlockDisplay(level, cell, DimensionItems.MODEL_SKY_PORTAL, 1.01f, yaw).toString());
             }

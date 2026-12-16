@@ -131,8 +131,24 @@ public final class GrwmResourcePackServer {
             putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_top.png", drawCavernFrameTop(false));
             putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_filled_top.png", drawCavernFrameTop(true));
             putPng(zos, "assets/grwm/textures/item/cavern_tablet.png", drawCavernTablet());
-            putPng(zos, "assets/grwm/textures/item/cavern_portal.png", drawCavernPortal());
-            putPng(zos, "assets/grwm/textures/item/sky_portal.png", drawSkyPortal());
+            putPng(zos, "assets/grwm/textures/item/cavern_portal.png", drawAnimatedPortal(false));
+            putText(zos, "assets/grwm/textures/item/cavern_portal.png.mcmeta", """
+                    {
+                      "animation": {
+                        "frametime": 2,
+                        "interpolate": true
+                      }
+                    }
+                    """);
+            putPng(zos, "assets/grwm/textures/item/sky_portal.png", drawAnimatedPortal(true));
+            putText(zos, "assets/grwm/textures/item/sky_portal.png.mcmeta", """
+                    {
+                      "animation": {
+                        "frametime": 2,
+                        "interpolate": true
+                      }
+                    }
+                    """);
 
             // Item models
             putText(zos, "assets/grwm/models/item/cavern_portal_frame.json", """
@@ -285,33 +301,44 @@ public final class GrwmResourcePackServer {
         return img;
     }
 
-    private static BufferedImage drawCavernPortal() {
-        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                double dx = x - 7.5;
-                double dy = y - 7.5;
-                double dist = Math.sqrt(dx * dx + dy * dy);
-                double wave = Math.sin(dist * 1.1 + Math.atan2(dy, dx) * 2.0);
-                int r = clamp((int) (18 + wave * 12));
-                int g = clamp((int) (110 + wave * 45));
-                int b = clamp((int) (145 + wave * 55));
-                img.setRGB(x, y, new Color(r, g, b, 215).getRGB());
-            }
-        }
-        return img;
-    }
+    /**
+     * Generates a 32-frame seamless 16x512 animated nether-portal-style vortex texture.
+     * skyMode = true -> bright sky-blue portal (Sky Islands)
+     * skyMode = false -> deep teal/aqua portal (Caverns)
+     */
+    private static BufferedImage drawAnimatedPortal(boolean skyMode) {
+        int frames = 32;
+        BufferedImage img = new BufferedImage(16, 16 * frames, BufferedImage.TYPE_INT_ARGB);
+        for (int f = 0; f < frames; f++) {
+            double phase = (f / (double) frames) * Math.PI * 2.0;
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    double nx = (x - 7.5) / 8.0;
+                    double ny = (y - 7.5) / 8.0;
+                    double dist = Math.sqrt(nx * nx + ny * ny);
+                    double angle = Math.atan2(ny, nx);
 
-    private static BufferedImage drawSkyPortal() {
-        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                double wave = Math.sin((x + y) * 0.65) * 0.5 + Math.cos((x - y) * 0.5) * 0.5;
-                int r = clamp((int) (125 + wave * 40));
-                int g = clamp((int) (215 + wave * 30));
-                int b = clamp((int) (255));
-                int a = clamp((int) (165 + wave * 35));
-                img.setRGB(x, y, new Color(r, g, b, a).getRGB());
+                    // Seamless swirling vortex + shimmer similar to vanilla nether_portal.png
+                    double swirl = Math.sin(angle * 2.0 + dist * 5.0 - phase) * 0.5 + 0.5;
+                    double ripple = Math.sin(nx * Math.PI * 2.0 + phase) * Math.cos(ny * Math.PI * 2.0 - phase) * 0.5 + 0.5;
+                    double intensity = swirl * 0.65 + ripple * 0.35;
+
+                    int r, g, b, a;
+                    if (skyMode) {
+                        // Light-blue Aether/Nether-style glowing vortex
+                        r = clamp((int) (65 + intensity * 145));
+                        g = clamp((int) (175 + intensity * 75));
+                        b = clamp((int) (235 + intensity * 20));
+                        a = clamp((int) (165 + intensity * 65));
+                    } else {
+                        // Deep cavern cyan-teal vortex
+                        r = clamp((int) (12 + intensity * 45));
+                        g = clamp((int) (95 + intensity * 115));
+                        b = clamp((int) (135 + intensity * 105));
+                        a = clamp((int) (195 + intensity * 50));
+                    }
+                    img.setRGB(x, f * 16 + y, new Color(r, g, b, a).getRGB());
+                }
             }
         }
         return img;
