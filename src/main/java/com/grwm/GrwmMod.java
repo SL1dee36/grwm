@@ -13,7 +13,9 @@ import com.grwm.enchants.AxeEnchantManager;
 import com.grwm.enchants.PickaxeEnchantManager;
 import com.grwm.enchants.SwordEnchantManager;
 import com.grwm.events.EventManager;
+import com.grwm.events.WeatherManager;
 import com.grwm.feature.ArmorStandManager;
+import com.grwm.feature.BiomeHudManager;
 import com.grwm.feature.ChatManager;
 import com.grwm.feature.EmojiManager;
 import com.grwm.feature.ItemFrameManager;
@@ -47,7 +49,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.6.0-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.7.0-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -65,6 +67,8 @@ public class GrwmMod implements DedicatedServerModInitializer {
         BossManager.register();
         AdaptiveMobManager.register();
         EventManager.register();
+        BiomeHudManager.register();
+        WeatherManager.register();
 
         registerCommands();
     }
@@ -254,6 +258,37 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                                 () -> TextFormatter.format("&7[GRWM] Активные ивенты остановлены."),
                                                 true
                                         );
+                                        return 1;
+                                    })))
+                    .then(Commands.literal("weather")
+                            .then(Commands.literal("acid_rain")
+                                    .executes(ctx -> {
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.ACID_RAIN, 180, true);
+                                        return 1;
+                                    }))
+                            .then(Commands.literal("blizzard")
+                                    .executes(ctx -> {
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.BLIZZARD, 180, true);
+                                        return 1;
+                                    }))
+                            .then(Commands.literal("sandstorm")
+                                    .executes(ctx -> {
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.SANDSTORM, 180, true);
+                                        return 1;
+                                    }))
+                            .then(Commands.literal("meteor_shower")
+                                    .executes(ctx -> {
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.METEOR_SHOWER, 180, true);
+                                        return 1;
+                                    }))
+                            .then(Commands.literal("windstorm")
+                                    .executes(ctx -> {
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.WINDSTORM, 180, true);
+                                        return 1;
+                                    }))
+                            .then(Commands.literal("clear")
+                                    .executes(ctx -> {
+                                        WeatherManager.clearWeather(ctx.getSource().getServer(), true);
                                         return 1;
                                     }))));
         });

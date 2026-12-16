@@ -54,6 +54,8 @@ public class GrwmConfig {
     public MobsConfig mobs;
     public BossesConfig bosses;
     public EventsConfig events;
+    public BiomeHudConfig biomeHud;
+    public WeatherConfig weather;
 
     public static class ModulesConfig {
         public String sit = "enable";
@@ -71,6 +73,8 @@ public class GrwmConfig {
         public String adaptiveMobs = "enable";
         public String bosses = "enable";
         public String events = "enable";
+        public String biomeHud = "enable";
+        public String weather = "enable";
 
         public static boolean isOn(String value) {
             if (value == null) return true;
@@ -129,6 +133,29 @@ public class GrwmConfig {
         public int meteorIntervalMinutes = 120;
         public int meteorMinOnlinePlayers = 2;
         public int meteorMaxDistanceFromSpawn = 1500;
+    }
+
+    public static class BiomeHudConfig {
+        public boolean enabled = true;
+        public int checkIntervalTicks = 10;
+        public int cooldownTicks = 40;
+        public boolean showClimate = true;
+    }
+
+    public static class WeatherConfig {
+        public boolean enabled = true;
+        public boolean autoWeatherEnabled = true;
+        public int checkIntervalMinutes = 5;
+        public double triggerChance = 0.28;
+        public int minDurationSeconds = 120;
+        public int maxDurationSeconds = 240;
+        public boolean acidRainEnabled = true;
+        public float acidRainDamage = 1.0f;
+        public boolean blizzardEnabled = true;
+        public boolean sandstormEnabled = true;
+        public boolean meteorShowerEnabled = true;
+        public boolean windstormEnabled = true;
+        public boolean announceWeather = true;
     }
 
     public static class SitConfig {
@@ -358,6 +385,8 @@ public class GrwmConfig {
         cfg.mobs = loadSection("mobs.json", MobsConfig.class, MobsConfig::new);
         cfg.bosses = loadSection("bosses.json", BossesConfig.class, BossesConfig::new);
         cfg.events = loadSection("events.json", EventsConfig.class, EventsConfig::new);
+        cfg.biomeHud = loadSection("biome_hud.json", BiomeHudConfig.class, BiomeHudConfig::new);
+        cfg.weather = loadSection("weather.json", WeatherConfig.class, WeatherConfig::new);
 
         cfg.normalize();
         cfg.applyModuleToggles();
@@ -381,6 +410,8 @@ public class GrwmConfig {
         if (!ModulesConfig.isOn(modules.adaptiveMobs)) mobs.enabled = false;
         if (!ModulesConfig.isOn(modules.bosses)) bosses.enabled = false;
         if (!ModulesConfig.isOn(modules.events)) events.enabled = false;
+        if (!ModulesConfig.isOn(modules.biomeHud)) biomeHud.enabled = false;
+        if (!ModulesConfig.isOn(modules.weather)) weather.enabled = false;
     }
 
     private void normalize() {
@@ -427,6 +458,8 @@ public class GrwmConfig {
         saveSection("mobs.json", mobs);
         saveSection("bosses.json", bosses);
         saveSection("events.json", events);
+        saveSection("biome_hud.json", biomeHud);
+        saveSection("weather.json", weather);
     }
 
     private static <T> T loadSection(String fileName, Class<T> type, Supplier<T> defaultSupplier) {
