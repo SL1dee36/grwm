@@ -228,6 +228,20 @@ public final class GrwmResourcePackServer {
                         }
                         """.formatted(name));
             }
+
+            // Custom biome translations for Biome HUD
+            putText(zos, "assets/grwm/lang/ru_ru.json", """
+                    {
+                      "biome.grwm.sky_paradise": "Райские острова",
+                      "biome.grwm.sky_golden_grove": "Золотая роща"
+                    }
+                    """);
+            putText(zos, "assets/grwm/lang/en_us.json", """
+                    {
+                      "biome.grwm.sky_paradise": "Paradise Islands",
+                      "biome.grwm.sky_golden_grove": "Golden Grove"
+                    }
+                    """);
         }
         return baos.toByteArray();
     }

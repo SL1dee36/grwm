@@ -2,10 +2,14 @@
   "type": "grwm:sky_islands",
   "generator": {
     "type": "minecraft:noise",
-    "settings": "minecraft:floating_islands",
+    "settings": "grwm:sky_islands",
     "biome_source": {
-      "type": "minecraft:multi_noise",
-      "preset": "minecraft:overworld"
+      "type": "minecraft:checkerboard",
+      "scale": 3,
+      "biomes": [
+        "grwm:sky_paradise",
+        "grwm:sky_golden_grove"
+      ]
     }
   }
 }
