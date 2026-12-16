@@ -2,6 +2,7 @@ package com.grwm.mixin;
 
 import com.grwm.GrwmMod;
 import com.grwm.boss.LeviathanItems;
+import com.grwm.dimensions.DimensionItems;
 import com.grwm.craft.CraftModels;
 import com.grwm.craft.CustomItemFactory;
 import com.grwm.craft.CustomRecipeMatcher;
@@ -48,9 +49,13 @@ public abstract class CraftingMenuCustomMixin {
 
         ItemStack result = ItemStack.EMPTY;
 
-        // Built-in Leviathan Upgrade 3x3 recipe
+        // Built-in Leviathan Upgrade & Cavern Dimension 3x3 recipes
         if (GrwmMod.getConfig().bosses.enabled && LeviathanItems.matchesUpgradeRecipe(width, height, grid)) {
             result = LeviathanItems.createUpgrade(1);
+        } else if (GrwmMod.getConfig().dimensions.enabled && DimensionItems.matchesCavernFrameRecipe(width, height, grid)) {
+            result = DimensionItems.createCavernFrame(2);
+        } else if (GrwmMod.getConfig().dimensions.enabled && DimensionItems.matchesCavernTabletRecipe(width, height, grid)) {
+            result = DimensionItems.createCavernTablet(2);
         } else {
             CraftModels.CustomRecipeDef match = CustomRecipeMatcher.matchGrid("crafting_3x3", "", width, height, grid);
             if (match == null) {

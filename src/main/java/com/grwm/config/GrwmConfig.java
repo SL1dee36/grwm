@@ -56,6 +56,8 @@ public class GrwmConfig {
     public EventsConfig events;
     public BiomeHudConfig biomeHud;
     public WeatherConfig weather;
+    public DimensionsConfig dimensions;
+    public ResourcePackConfig resourcePack;
 
     public static class ModulesConfig {
         public String sit = "enable";
@@ -75,6 +77,8 @@ public class GrwmConfig {
         public String events = "enable";
         public String biomeHud = "enable";
         public String weather = "enable";
+        public String dimensions = "enable";
+        public String resourcePack = "enable";
 
         public static boolean isOn(String value) {
             if (value == null) return true;
@@ -156,6 +160,21 @@ public class GrwmConfig {
         public boolean meteorShowerEnabled = true;
         public boolean windstormEnabled = true;
         public boolean announceWeather = true;
+    }
+
+    public static class DimensionsConfig {
+        public boolean enabled = true;
+        public boolean cavernsEnabled = true;
+        public boolean skyIslandsEnabled = true;
+        public int portalCooldownTicks = 80;
+    }
+
+    public static class ResourcePackConfig {
+        public boolean enabled = true;
+        public String host = "localhost";
+        public int port = 8766;
+        public boolean required = false;
+        public String prompt = "Установите встроенный ресурспак GRWM для кастомных порталов и предметов измерений.";
     }
 
     public static class SitConfig {
@@ -387,6 +406,8 @@ public class GrwmConfig {
         cfg.events = loadSection("events.json", EventsConfig.class, EventsConfig::new);
         cfg.biomeHud = loadSection("biome_hud.json", BiomeHudConfig.class, BiomeHudConfig::new);
         cfg.weather = loadSection("weather.json", WeatherConfig.class, WeatherConfig::new);
+        cfg.dimensions = loadSection("dimensions.json", DimensionsConfig.class, DimensionsConfig::new);
+        cfg.resourcePack = loadSection("resource_pack.json", ResourcePackConfig.class, ResourcePackConfig::new);
 
         cfg.normalize();
         cfg.applyModuleToggles();
@@ -412,6 +433,8 @@ public class GrwmConfig {
         if (!ModulesConfig.isOn(modules.events)) events.enabled = false;
         if (!ModulesConfig.isOn(modules.biomeHud)) biomeHud.enabled = false;
         if (!ModulesConfig.isOn(modules.weather)) weather.enabled = false;
+        if (!ModulesConfig.isOn(modules.dimensions)) dimensions.enabled = false;
+        if (!ModulesConfig.isOn(modules.resourcePack)) resourcePack.enabled = false;
     }
 
     private void normalize() {
@@ -460,6 +483,8 @@ public class GrwmConfig {
         saveSection("events.json", events);
         saveSection("biome_hud.json", biomeHud);
         saveSection("weather.json", weather);
+        saveSection("dimensions.json", dimensions);
+        saveSection("resource_pack.json", resourcePack);
     }
 
     private static <T> T loadSection(String fileName, Class<T> type, Supplier<T> defaultSupplier) {
