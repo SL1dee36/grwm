@@ -34,6 +34,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.MessageArgument;
+import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
@@ -223,13 +224,13 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 ctx.getSource().sendSuccess(() -> TextFormatter.format("&aУстановлена ясная погода."), true);
                                 return 1;
                             })
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(1, 1000000))
+                            .then(Commands.argument("duration", TimeArgument.time(1))
                                     .executes(ctx -> {
-                                        int sec = IntegerArgumentType.getInteger(ctx, "duration");
+                                        int ticks = IntegerArgumentType.getInteger(ctx, "duration");
                                         WeatherManager.clearWeather(ctx.getSource().getServer(), true);
                                         var ow = ctx.getSource().getServer().getLevel(net.minecraft.world.level.Level.OVERWORLD);
-                                        if (ow != null) ow.getWeatherData().setClearWeatherTime(sec * 20);
-                                        ctx.getSource().sendSuccess(() -> TextFormatter.format("&aУстановлена ясная погода на " + sec + " сек."), true);
+                                        if (ow != null) ow.getWeatherData().setClearWeatherTime(ticks);
+                                        ctx.getSource().sendSuccess(() -> TextFormatter.format("&aУстановлена ясная погода."), true);
                                         return 1;
                                     })))
                     .then(Commands.literal("rain")
@@ -266,10 +267,10 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.ACID_RAIN, 180, true);
                                 return 1;
                             })
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(10, 3600))
+                            .then(Commands.argument("duration", TimeArgument.time(1))
                                     .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.ACID_RAIN,
-                                                IntegerArgumentType.getInteger(ctx, "duration"), true);
+                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.ACID_RAIN, sec, true);
                                         return 1;
                                     })))
                     .then(Commands.literal("blizzard")
@@ -277,10 +278,10 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.BLIZZARD, 180, true);
                                 return 1;
                             })
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(10, 3600))
+                            .then(Commands.argument("duration", TimeArgument.time(1))
                                     .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.BLIZZARD,
-                                                IntegerArgumentType.getInteger(ctx, "duration"), true);
+                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.BLIZZARD, sec, true);
                                         return 1;
                                     })))
                     .then(Commands.literal("sandstorm")
@@ -288,10 +289,10 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.SANDSTORM, 180, true);
                                 return 1;
                             })
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(10, 3600))
+                            .then(Commands.argument("duration", TimeArgument.time(1))
                                     .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.SANDSTORM,
-                                                IntegerArgumentType.getInteger(ctx, "duration"), true);
+                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.SANDSTORM, sec, true);
                                         return 1;
                                     })))
                     .then(Commands.literal("meteor_shower")
@@ -299,10 +300,10 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.METEOR_SHOWER, 180, true);
                                 return 1;
                             })
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(10, 3600))
+                            .then(Commands.argument("duration", TimeArgument.time(1))
                                     .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.METEOR_SHOWER,
-                                                IntegerArgumentType.getInteger(ctx, "duration"), true);
+                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.METEOR_SHOWER, sec, true);
                                         return 1;
                                     })))
                     .then(Commands.literal("windstorm")
@@ -310,10 +311,10 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                 WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.WINDSTORM, 180, true);
                                 return 1;
                             })
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(10, 3600))
+                            .then(Commands.argument("duration", TimeArgument.time(1))
                                     .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.WINDSTORM,
-                                                IntegerArgumentType.getInteger(ctx, "duration"), true);
+                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
+                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.WINDSTORM, sec, true);
                                         return 1;
                                     }))));
 
