@@ -72,13 +72,13 @@ public final class AxeEnchantManager {
         final UUID ownerId;
         final ItemStack axeRef;
         final Display.ItemDisplay visual;
-        final Vec3 velocity;
         final boolean hasLoyalty;
         final boolean fromCreative;
         final float damage;
         final float baseYaw;
         final Set<UUID> hitEntities = new HashSet<>();
         Vec3 pos;
+        Vec3 velocity;
         double distanceTraveled = 0.0;
         int ticksAlive = 0;
         boolean stuckInBlock = false;
@@ -291,16 +291,22 @@ public final class AxeEnchantManager {
             // Visually & functionally lock axe in player's hand while in flight
             sp.getCooldowns().addCooldown(axe, 200);
 
-            Vec3 start = sp.getEyePosition().add(sp.getLookAngle().normalize().scale(0.6));
-            Vec3 vel = sp.getLookAngle().normalize().scale(1.25);
+            Vec3 look = sp.getLookAngle().normalize();
+            Vec3 start = sp.getEyePosition().add(look.scale(0.6));
+            // Initial ballistic velocity with slight upward loft for natural arc
+            Vec3 vel = look.scale(1.32).add(0.0, 0.14, 0.0);
 
             Display.ItemDisplay visual = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, serverLevel);
             visual.setPos(start.x, start.y, start.z);
             visual.setYRot(sp.getYRot());
             visual.setItemStack(visualCopy);
+            visual.setPosRotInterpolationDuration(1);
+            visual.setTransformationInterpolationDuration(1);
+            visual.setTransformationInterpolationDelay(0);
             serverLevel.addFreshEntity(visual);
 
             ThrownTomahawk tomahawk = new ThrownTomahawk(serverLevel, sp.getUUID(), visualCopy, visual, start, vel, sp.getYRot(), loyalty, creative, dmg);
+            updateTomahawkVisual(tomahawk, sp.getYRot());
             THROWN_AXES.add(tomahawk);
             IN_FLIGHT_BY_OWNER.put(sp.getUUID(), tomahawk);
             serverLevel.playSound(null, sp.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.85f, 1.15f);
@@ -346,7 +352,7 @@ public final class AxeEnchantManager {
 
                 Vec3 step = toOwner.normalize().scale(Math.min(returnSpeed, dist));
                 t.pos = t.pos.add(step);
-                t.spinAngle = (t.spinAngle - 50.0f) % 360.0f;
+                t.spinAngle = (t.spinAngle - 62.0f) % 360.0f;
                 updateTomahawkVisual(t, (float) (Math.toDegrees(Math.atan2(-step.x, step.z))));
                 t.level.sendParticles(ParticleTypes.CRIT, t.pos.x, t.pos.y, t.pos.z, 1, 0.06, 0.06, 0.06, 0.0);
                 continue;
@@ -362,7 +368,8 @@ public final class AxeEnchantManager {
                 continue;
             }
 
-            // Phase 1: Outbound flight
+            // Phase 1: Outbound ballistic arc with gravity & air drag
+            t.velocity = t.velocity.scale(0.992).add(0.0, -0.055, 0.0);
             Vec3 next = t.pos.add(t.velocity);
             t.distanceTraveled += t.velocity.length();
 
@@ -417,16 +424,16 @@ public final class AxeEnchantManager {
             }
 
             // Max distance reached without hitting a block -> start animated return
-            if (t.distanceTraveled >= 18.0 || t.ticksAlive > 28) {
+            if (t.distanceTraveled >= 22.0 || t.ticksAlive > 36) {
                 t.pos = next;
                 updateTomahawkVisual(t, t.baseYaw);
                 t.returning = true;
                 continue;
             }
 
-            // Continue spinning forward
+            // Continue spinning forward smoothly along ballistic arc
             t.pos = next;
-            t.spinAngle = (t.spinAngle + 45.0f) % 360.0f;
+            t.spinAngle = (t.spinAngle + 58.0f) % 360.0f;
             updateTomahawkVisual(t, t.baseYaw);
         }
     }
@@ -435,11 +442,16 @@ public final class AxeEnchantManager {
         if (!t.visual.isAlive()) return;
         t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
         t.visual.setYRot(yawDeg);
-        Quaternionf rot = new Quaternionf().rotateX((float) Math.toRadians(t.spinAngle));
+        // Align axe blade along flight path (Y 90 deg) and spin smoothly end-over-end around Z
+        Quaternionf rot = new Quaternionf()
+                .rotateY((float) Math.toRadians(90.0))
+                .rotateZ((float) Math.toRadians(-t.spinAngle));
+        t.visual.setTransformationInterpolationDelay(0);
+        t.visual.setTransformationInterpolationDuration(1);
         t.visual.setTransformation(new Transformation(
                 new Vector3f(0.0f, 0.0f, 0.0f),
                 rot,
-                new Vector3f(1.0f, 1.0f, 1.0f),
+                new Vector3f(1.1f, 1.1f, 1.1f),
                 new Quaternionf()
         ));
     }
