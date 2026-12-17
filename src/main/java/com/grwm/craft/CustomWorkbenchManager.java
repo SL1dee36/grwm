@@ -2,22 +2,36 @@ package com.grwm.craft;
 
 import com.grwm.GrwmMod;
 import com.grwm.util.TextFormatter;
+import com.mojang.math.Transformation;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
- * Handles placing, opening (Right Click), and breaking custom workbench blocks in the world.
+ * Handles placing, opening (Right Click), breaking, and rendering custom 3D models
+ * for custom workbench blocks in the world so they never look like vanilla crafting tables.
  */
 public final class CustomWorkbenchManager {
+    private static final String TAG_WB_DISPLAY = "grwm_wb_display";
+    private static final Identifier MODEL_CUSTOM_WB = Identifier.fromNamespaceAndPath("grwm", "custom_workbench");
+
     private CustomWorkbenchManager() {
     }
 
@@ -46,7 +60,7 @@ public final class CustomWorkbenchManager {
                 }
             }
 
-            // 2. Placing a custom workbench item -> record the placed block position after placement
+            // 2. Placing a custom workbench item -> record block & attach custom 3D ItemDisplay overlay
             ItemStack held = serverPlayer.getItemInHand(hand);
             String benchId = CustomItemFactory.getWorkbenchId(held);
             if (benchId != null && CraftStorage.getWorkbench(benchId) != null) {
@@ -58,6 +72,8 @@ public final class CustomWorkbenchManager {
                 serverLevel.getServer().execute(() -> {
                     if (!serverLevel.getBlockState(targetPos).isAir()) {
                         CraftStorage.setPlacedWorkbench(targetKey, benchId);
+                        removeWorkbenchDisplay(serverLevel, targetPos);
+                        spawnWorkbenchDisplay(serverLevel, targetPos);
                     }
                 });
             }
@@ -66,7 +82,7 @@ public final class CustomWorkbenchManager {
         });
 
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
-            if (world.isClientSide()) {
+            if (world.isClientSide() || !(world instanceof ServerLevel serverLevel)) {
                 return true;
             }
             String dimId = world.dimension().identifier().toString();
@@ -75,6 +91,8 @@ public final class CustomWorkbenchManager {
             if (benchId == null) {
                 return true;
             }
+
+            removeWorkbenchDisplay(serverLevel, pos);
 
             CraftModels.WorkbenchDef def = CraftStorage.getWorkbench(benchId);
             if (def == null) {
@@ -90,6 +108,31 @@ public final class CustomWorkbenchManager {
             }
             return false;
         });
+    }
+
+    private static void spawnWorkbenchDisplay(ServerLevel level, BlockPos pos) {
+        Display.ItemDisplay display = EntityTypes.ITEM_DISPLAY.create(level, EntitySpawnReason.TRIGGERED);
+        if (display == null) return;
+        display.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        ItemStack stack = new ItemStack(Items.PAPER);
+        stack.set(DataComponents.ITEM_MODEL, MODEL_CUSTOM_WB);
+        display.setItemStack(stack);
+        display.addTag(TAG_WB_DISPLAY);
+        display.setTransformation(new Transformation(
+                new Vector3f(0.0f, 0.0f, 0.0f),
+                new Quaternionf(),
+                new Vector3f(1.005f, 1.005f, 1.005f),
+                new Quaternionf()
+        ));
+        level.addFreshEntity(display);
+    }
+
+    private static void removeWorkbenchDisplay(ServerLevel level, BlockPos pos) {
+        AABB box = new AABB(pos).inflate(0.6);
+        for (Display.ItemDisplay d : level.getEntitiesOfClass(Display.ItemDisplay.class, box,
+                e -> e.entityTags().contains(TAG_WB_DISPLAY))) {
+            d.discard();
+        }
     }
 
     public static void openWorkbench(ServerPlayer player, CraftModels.WorkbenchDef def) {

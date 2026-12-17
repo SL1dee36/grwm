@@ -6,6 +6,8 @@ import com.grwm.craft.CraftModels;
 import com.grwm.craft.CustomItemFactory;
 import com.grwm.craft.CustomRecipeMatcher;
 import com.grwm.enchants.AncientEnchantments;
+import com.grwm.feature.PlayerStatsManager;
+import com.grwm.gear.GearInlayManager;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Inventory;
@@ -65,6 +67,26 @@ public abstract class AnvilMenuCustomMixin extends ItemCombinerMenu {
                     || grwm$tryTieredAncientUpgrade(left, right, AncientEnchantments.EXECUTIONER, true)) {
                 ci.cancel();
                 return;
+            }
+        }
+
+        // 1.5 Check Anvil Inlay Upgrade (Diamond, Obsidian, Emerald, Quartz, Redstone, Amethyst)
+        if (!left.isEmpty() && !right.isEmpty() && GearInlayManager.canApplyInlay(left, right)) {
+            boolean vanillaDiamondRepair = left.isDamaged() && right.is(Items.DIAMOND) && left.getItem().toString().contains("diamond");
+            if (!vanillaDiamondRepair) {
+                GearInlayManager.InlayType inlay = GearInlayManager.InlayType.fromStack(right);
+                if (inlay != null) {
+                    ItemStack inlaid = GearInlayManager.applyInlay(left, inlay);
+                    if (this.player != null) {
+                        PlayerStatsManager.recordInlay(this.player.getUUID());
+                    }
+                    this.resultSlots.setItem(0, inlaid);
+                    this.cost.set(GearInlayManager.ANVIL_XP_COST);
+                    this.repairItemCountCost = 1;
+                    this.broadcastChanges();
+                    ci.cancel();
+                    return;
+                }
             }
         }
 

@@ -1,6 +1,7 @@
 package com.grwm.dimensions;
 
 import com.grwm.util.TextFormatter;
+import com.grwm.util.TooltipBadges;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -37,6 +38,7 @@ public final class DimensionItems {
                 TextFormatter.formatNoItalic("&7Вставьте 12 Скрижалей подземелий для активации.")
         )));
         tagItem(stack, ID_CAVERN_FRAME);
+        TooltipBadges.apply(stack, TooltipBadges.Category.DIMENSION);
         return stack;
     }
 
@@ -50,6 +52,7 @@ public final class DimensionItems {
                 TextFormatter.formatNoItalic("&7ПКМ по Рамке портала подземелий для вставки.")
         )));
         tagItem(stack, ID_CAVERN_TABLET);
+        TooltipBadges.apply(stack, TooltipBadges.Category.DIMENSION);
         return stack;
     }
 

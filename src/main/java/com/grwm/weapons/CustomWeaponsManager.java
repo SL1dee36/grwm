@@ -1,6 +1,7 @@
 package com.grwm.weapons;
 
 import com.grwm.util.TextFormatter;
+import com.grwm.util.TooltipBadges;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -97,6 +98,7 @@ public final class CustomWeaponsManager {
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, mods);
 
         tagWeapon(stack, ID_CRIMSON);
+        TooltipBadges.apply(stack, TooltipBadges.Category.WEAPON);
         return stack;
     }
 
@@ -121,6 +123,7 @@ public final class CustomWeaponsManager {
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, mods);
 
         tagWeapon(stack, ID_ABYSS);
+        TooltipBadges.apply(stack, TooltipBadges.Category.WEAPON);
         return stack;
     }
 

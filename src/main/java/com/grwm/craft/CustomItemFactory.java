@@ -1,6 +1,7 @@
 package com.grwm.craft;
 
 import com.grwm.util.TextFormatter;
+import com.grwm.util.TooltipBadges;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -142,6 +143,7 @@ public final class CustomItemFactory {
         CompoundTag customTag = new CompoundTag();
         customTag.putString(TAG_CUSTOM_ITEM, def.id);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(customTag));
+        TooltipBadges.apply(stack, TooltipBadges.Category.CRAFT);
 
         return stack;
     }
@@ -154,6 +156,7 @@ public final class CustomItemFactory {
         }
 
         ItemStack stack = new ItemStack(baseItem, Math.max(1, count));
+        stack.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("grwm", "custom_workbench"));
         stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(def.name != null && !def.name.isBlank() ? def.name : "&b" + def.id));
 
         List<Component> lore = new ArrayList<>();
@@ -173,6 +176,7 @@ public final class CustomItemFactory {
         CompoundTag customTag = new CompoundTag();
         customTag.putString(TAG_WORKBENCH, def.id);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(customTag));
+        TooltipBadges.apply(stack, TooltipBadges.Category.CRAFT);
 
         return stack;
     }

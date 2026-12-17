@@ -3,6 +3,7 @@ package com.grwm.enchants;
 import com.grwm.GrwmMod;
 import com.grwm.config.GrwmConfig;
 import com.grwm.util.TextFormatter;
+import com.grwm.util.TooltipBadges;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.Holder;
@@ -159,7 +160,9 @@ public final class AncientLootManager {
                         .apply(enchFunc)
                         .apply(SetComponentsFunction.setComponent(DataComponents.ITEM_MODEL, AncientEnchantments.GREEN_BOOK_MODEL))
                         .apply(SetComponentsFunction.setComponent(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true))
-                        .apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&dДревний гримуар"))));
+                        .apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic("&dДревний гримуар")))
+                        .apply(SetComponentsFunction.setComponent(DataComponents.LORE, TooltipBadges.withBadge(TooltipBadges.Category.GRIMOIRE, List.of())))
+                        .apply(SetComponentsFunction.setComponent(DataComponents.TOOLTIP_STYLE, TooltipBadges.GRWM_TOOLTIP_STYLE)));
 
         tableBuilder.withPool(pool);
     }

@@ -1,6 +1,7 @@
 package com.grwm.boss;
 
 import com.grwm.util.TextFormatter;
+import com.grwm.util.TooltipBadges;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -44,6 +45,7 @@ public final class LeviathanItems {
         )));
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         tagItem(stack, ID_SCALE);
+        TooltipBadges.apply(stack, TooltipBadges.Category.LEVIATHAN);
         return stack;
     }
 
@@ -57,6 +59,7 @@ public final class LeviathanItems {
         stack.set(DataComponents.FOOD, new FoodProperties(6, 5.0f, false));
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         tagItem(stack, ID_MEAT);
+        TooltipBadges.apply(stack, TooltipBadges.Category.LEVIATHAN);
         return stack;
     }
 
@@ -70,6 +73,7 @@ public final class LeviathanItems {
         )));
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         tagItem(stack, ID_UPGRADE);
+        TooltipBadges.apply(stack, TooltipBadges.Category.LEVIATHAN);
         return stack;
     }
 

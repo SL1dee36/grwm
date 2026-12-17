@@ -1,6 +1,7 @@
 package com.grwm.enchants;
 
 import com.grwm.util.TextFormatter;
+import com.grwm.util.TooltipBadges;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -90,6 +91,7 @@ public final class AncientEnchantments {
             mutable.set(holder, level);
             book.set(DataComponents.STORED_ENCHANTMENTS, mutable.toImmutable());
         });
+        TooltipBadges.apply(book, TooltipBadges.Category.GRIMOIRE);
         return book;
     }
 }

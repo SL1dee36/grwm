@@ -174,7 +174,7 @@ public class GrwmConfig {
         public String host = "localhost";
         public int port = 8766;
         public boolean required = false;
-        public String prompt = "Установите встроенный ресурспак GRWM для кастомных порталов и предметов измерений.";
+        public String prompt = "Установите встроенный ресурспак GRWM для кастомных предметов, чар и порталов.";
     }
 
     public static class SitConfig {

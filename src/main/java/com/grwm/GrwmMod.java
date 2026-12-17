@@ -21,9 +21,11 @@ import com.grwm.feature.ChatManager;
 import com.grwm.feature.EmojiManager;
 import com.grwm.feature.ItemFrameManager;
 import com.grwm.feature.LayManager;
+import com.grwm.feature.PlayerStatsManager;
 import com.grwm.feature.SitManager;
 import com.grwm.feature.TabManager;
 import com.grwm.fletching.FletchingTableManager;
+import com.grwm.gear.GearInlayManager;
 import com.grwm.mobs.AdaptiveMobManager;
 import com.grwm.resourcepack.GrwmResourcePackServer;
 import com.grwm.util.TextFormatter;
@@ -54,7 +56,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.9.1-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.12.0r1-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -77,6 +79,8 @@ public class GrwmMod implements DedicatedServerModInitializer {
         GrwmResourcePackServer.register();
         DimensionPortalManager.register();
         CustomWeaponsManager.register();
+        GearInlayManager.register();
+        PlayerStatsManager.register();
 
         registerCommands();
     }
@@ -141,6 +145,13 @@ public class GrwmMod implements DedicatedServerModInitializer {
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
                         EmojiManager.sendEmojiList(player);
+                        return 1;
+                    }));
+
+            dispatcher.register(Commands.literal("grwmstats")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        PlayerStatsManager.openStatsDialog(player);
                         return 1;
                     }));
 

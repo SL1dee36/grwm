@@ -21,10 +21,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
@@ -135,11 +139,17 @@ public final class GrwmResourcePackServer {
             putResource(zos, "/grwm_rp/crimson_blade.png", "assets/grwm/textures/item/crimson_blade.png");
             putResource(zos, "/grwm_rp/abyss_blade.png", "assets/grwm/textures/item/abyss_blade.png");
 
-            // Pixel-art PNG textures
-            putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_side.png", drawCavernFrameSide());
-            putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_top.png", drawCavernFrameTop(false));
-            putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_filled_top.png", drawCavernFrameTop(true));
-            putPng(zos, "assets/grwm/textures/item/cavern_tablet.png", drawCavernTablet());
+            // Cavern Portal Frame & Tablet: exact color-inverted vanilla End Portal Frame & Eye of Ender
+            putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_side.png", invertVanillaTexture("/web/icons/block/end_portal_frame_side.png"));
+            putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_top.png", invertVanillaTexture("/web/icons/block/end_portal_frame_top.png"));
+            putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_eye.png", invertVanillaTexture("/web/icons/block/end_portal_frame_eye.png"));
+            putPng(zos, "assets/grwm/textures/item/cavern_tablet.png", invertVanillaTexture("/web/icons/item/ender_eye.png"));
+
+            // High-quality Custom Workbench textures (dark carved wood + brass/gold trim & grid based on vanilla crafting table)
+            putPng(zos, "assets/grwm/textures/item/custom_workbench_top.png", styleCustomWorkbench("/web/icons/block/crafting_table_top.png", true));
+            putPng(zos, "assets/grwm/textures/item/custom_workbench_side.png", styleCustomWorkbench("/web/icons/block/crafting_table_side.png", false));
+            putPng(zos, "assets/grwm/textures/item/custom_workbench_front.png", styleCustomWorkbench("/web/icons/block/crafting_table_front.png", false));
+
             putPng(zos, "assets/grwm/textures/item/cavern_portal.png", drawAnimatedPortal(false));
             putText(zos, "assets/grwm/textures/item/cavern_portal.png.mcmeta", """
                     {
@@ -186,21 +196,72 @@ public final class GrwmResourcePackServer {
                     """);
             putText(zos, "assets/grwm/models/item/cavern_portal_frame.json", """
                     {
-                      "parent": "minecraft:block/cube_bottom_top",
                       "textures": {
                         "top": "grwm:item/cavern_portal_frame_top",
                         "bottom": "grwm:item/cavern_portal_frame_side",
                         "side": "grwm:item/cavern_portal_frame_side"
-                      }
+                      },
+                      "elements": [
+                        {
+                          "from": [0, 0, 0],
+                          "to": [16, 13, 16],
+                          "faces": {
+                            "down":  { "uv": [0, 0, 16, 16], "texture": "#bottom" },
+                            "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+                            "north": { "uv": [0, 3, 16, 16], "texture": "#side" },
+                            "south": { "uv": [0, 3, 16, 16], "texture": "#side" },
+                            "west":  { "uv": [0, 3, 16, 16], "texture": "#side" },
+                            "east":  { "uv": [0, 3, 16, 16], "texture": "#side" }
+                          }
+                        }
+                      ]
                     }
                     """);
             putText(zos, "assets/grwm/models/item/cavern_portal_frame_filled.json", """
                     {
-                      "parent": "minecraft:block/cube_bottom_top",
                       "textures": {
-                        "top": "grwm:item/cavern_portal_frame_filled_top",
+                        "top": "grwm:item/cavern_portal_frame_top",
                         "bottom": "grwm:item/cavern_portal_frame_side",
-                        "side": "grwm:item/cavern_portal_frame_side"
+                        "side": "grwm:item/cavern_portal_frame_side",
+                        "eye": "grwm:item/cavern_portal_frame_eye"
+                      },
+                      "elements": [
+                        {
+                          "from": [0, 0, 0],
+                          "to": [16, 13, 16],
+                          "faces": {
+                            "down":  { "uv": [0, 0, 16, 16], "texture": "#bottom" },
+                            "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+                            "north": { "uv": [0, 3, 16, 16], "texture": "#side" },
+                            "south": { "uv": [0, 3, 16, 16], "texture": "#side" },
+                            "west":  { "uv": [0, 3, 16, 16], "texture": "#side" },
+                            "east":  { "uv": [0, 3, 16, 16], "texture": "#side" }
+                          }
+                        },
+                        {
+                          "from": [4, 13, 4],
+                          "to": [12, 16, 12],
+                          "faces": {
+                            "up":    { "uv": [4, 4, 12, 12], "texture": "#eye" },
+                            "north": { "uv": [4, 4, 12, 8],  "texture": "#eye" },
+                            "south": { "uv": [4, 4, 12, 8],  "texture": "#eye" },
+                            "west":  { "uv": [4, 4, 12, 8],  "texture": "#eye" },
+                            "east":  { "uv": [4, 4, 12, 8],  "texture": "#eye" }
+                          }
+                        }
+                      ]
+                    }
+                    """);
+            putText(zos, "assets/grwm/models/item/custom_workbench.json", """
+                    {
+                      "parent": "minecraft:block/cube",
+                      "textures": {
+                        "up": "grwm:item/custom_workbench_top",
+                        "down": "grwm:item/custom_workbench_side",
+                        "north": "grwm:item/custom_workbench_front",
+                        "south": "grwm:item/custom_workbench_side",
+                        "east": "grwm:item/custom_workbench_side",
+                        "west": "grwm:item/custom_workbench_front"
                       }
                     }
                     """);
@@ -249,7 +310,7 @@ public final class GrwmResourcePackServer {
 
             // 1.21.4+ / 26.4 items definitions
             for (String name : new String[]{
-                    "grimoire", "crimson_blade", "abyss_blade",
+                    "grimoire", "crimson_blade", "abyss_blade", "custom_workbench",
                     "cavern_portal_frame", "cavern_portal_frame_filled",
                     "cavern_tablet", "cavern_portal", "sky_portal"
             }) {
@@ -262,6 +323,55 @@ public final class GrwmResourcePackServer {
                         }
                         """.formatted(name));
             }
+
+            // GRWM custom tooltip sprites & badge fonts
+            putResource(zos, "/grwm_rp/grwm_tooltip_background.png", "assets/grwm/textures/gui/sprites/tooltip/grwm_background.png");
+            putText(zos, "assets/grwm/textures/gui/sprites/tooltip/grwm_background.png.mcmeta", """
+                    {
+                      "gui": {
+                        "scaling": {
+                          "type": "nine_slice",
+                          "width": 100,
+                          "height": 100,
+                          "border": 9
+                        }
+                      }
+                    }
+                    """);
+            putResource(zos, "/grwm_rp/grwm_tooltip_frame.png", "assets/grwm/textures/gui/sprites/tooltip/grwm_frame.png");
+            putText(zos, "assets/grwm/textures/gui/sprites/tooltip/grwm_frame.png.mcmeta", """
+                    {
+                      "gui": {
+                        "scaling": {
+                          "type": "nine_slice",
+                          "width": 100,
+                          "height": 100,
+                          "border": 10,
+                          "stretch_inner": true
+                        }
+                      }
+                    }
+                    """);
+            putText(zos, "assets/grwm/font/tooltip.json", """
+                    {
+                      "providers": [
+                        { "type": "reference", "id": "minecraft:include/space" },
+                        { "type": "reference", "id": "minecraft:include/default" }
+                      ]
+                    }
+                    """);
+            putText(zos, "assets/grwm/font/icon.json", """
+                    {
+                      "providers": [
+                        { "type": "bitmap", "file": "grwm:item/crimson_blade.png", "ascent": 8, "height": 9, "chars": ["0"] },
+                        { "type": "bitmap", "file": "grwm:item/cavern_tablet.png", "ascent": 8, "height": 9, "chars": ["1"] },
+                        { "type": "bitmap", "file": "grwm:item/abyss_blade.png", "ascent": 8, "height": 9, "chars": ["2"] },
+                        { "type": "bitmap", "file": "grwm:item/custom_workbench_top.png", "ascent": 8, "height": 9, "chars": ["3"] },
+                        { "type": "bitmap", "file": "grwm:item/grimoire.png", "ascent": 8, "height": 9, "chars": ["4"] },
+                        { "type": "space", "advances": { " ": 2 } }
+                      ]
+                    }
+                    """);
 
             // Custom biome translations for Biome HUD
             putText(zos, "assets/grwm/lang/ru_ru.json", """
@@ -278,6 +388,34 @@ public final class GrwmResourcePackServer {
                     """);
         }
         return baos.toByteArray();
+    }
+
+    private static void mergeEmbeddedZip(ZipOutputStream zos, String resourcePath) throws IOException {
+        try (var is = GrwmResourcePackServer.class.getResourceAsStream(resourcePath)) {
+            if (is == null) {
+                GrwmMod.LOGGER.warn("Missing embedded RP zip: {}", resourcePath);
+                return;
+            }
+            Set<String> seen = new HashSet<>();
+            try (ZipInputStream zis = new ZipInputStream(is)) {
+                ZipEntry entry;
+                while ((entry = zis.getNextEntry()) != null) {
+                    String name = entry.getName();
+                    if (entry.isDirectory()
+                            || name.equals("pack.mcmeta")
+                            || name.equals("pack.png")
+                            || name.startsWith("assets/grwm/")
+                            || !seen.add(name)) {
+                        zis.closeEntry();
+                        continue;
+                    }
+                    zos.putNextEntry(new ZipEntry(name));
+                    zis.transferTo(zos);
+                    zos.closeEntry();
+                    zis.closeEntry();
+                }
+            }
+        }
     }
 
     private static BufferedImage drawCavernFrameSide() {
@@ -404,6 +542,127 @@ public final class GrwmResourcePackServer {
         zos.putNextEntry(new ZipEntry(path));
         zos.write(content.getBytes(StandardCharsets.UTF_8));
         zos.closeEntry();
+    }
+
+    /**
+     * Loads a vanilla Mojang texture from embedded resources and performs an exact RGB color inversion
+     * while preserving alpha transparency (used for Cavern Portal Frame and Cavern Tablet).
+     */
+    private static BufferedImage invertVanillaTexture(String resourcePath) {
+        try (var is = GrwmResourcePackServer.class.getResourceAsStream(resourcePath)) {
+            if (is == null) {
+                GrwmMod.LOGGER.warn("Missing vanilla source texture: {}", resourcePath);
+                return new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+            }
+            BufferedImage src = ImageIO.read(is);
+            BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < src.getHeight(); y++) {
+                for (int x = 0; x < src.getWidth(); x++) {
+                    int argb = src.getRGB(x, y);
+                    int a = (argb >>> 24) & 0xFF;
+                    if (a == 0) continue;
+                    int r = 255 - ((argb >>> 16) & 0xFF);
+                    int g = 255 - ((argb >>> 8) & 0xFF);
+                    int b = 255 - (argb & 0xFF);
+                    out.setRGB(x, y, (a << 24) | (r << 16) | (g << 8) | b);
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            GrwmMod.LOGGER.warn("Failed to invert texture {}", resourcePath, e);
+            return new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        }
+    }
+
+    /**
+     * Creates a refined dark-wood & gilded brass Custom Workbench texture based on Mojang's
+     * crafting table textures, adding a crisp 5x5 golden grid on top and gold corner brackets on sides.
+     */
+    private static BufferedImage styleCustomWorkbench(String resourcePath, boolean isTop) {
+        try (var is = GrwmResourcePackServer.class.getResourceAsStream(resourcePath)) {
+            if (is == null) return new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage src = ImageIO.read(is);
+            int w = src.getWidth();
+            int h = src.getHeight();
+            BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int argb = src.getRGB(x, y);
+                    int a = (argb >>> 24) & 0xFF;
+                    if (a == 0) continue;
+                    int r = (argb >>> 16) & 0xFF;
+                    int g = (argb >>> 8) & 0xFF;
+                    int b = argb & 0xFF;
+
+                    // Preserve metallic grey tool pixels on the sides, darken warm oak wood into rich dark walnut
+                    boolean isMetalTool = !isTop && Math.abs(r - g) < 14 && Math.abs(g - b) < 14 && r > 70;
+                    if (isMetalTool) {
+                        // Subtle bright steel/aqua tint on tools
+                        int nr = clamp((int) (r * 0.92));
+                        int ng = clamp((int) (g * 1.02));
+                        int nb = clamp((int) (b * 1.08));
+                        out.setRGB(x, y, (a << 24) | (nr << 16) | (ng << 8) | nb);
+                    } else {
+                        int nr = clamp((int) (r * 0.42));
+                        int ng = clamp((int) (g * 0.36));
+                        int nb = clamp((int) (b * 0.38));
+                        out.setRGB(x, y, (a << 24) | (nr << 16) | (ng << 8) | nb);
+                    }
+                }
+            }
+
+            // Gold/brass trim & 5x5 grid accents
+            int goldBright = rgb(235, 194, 82);
+            int goldMid = rgb(196, 152, 54);
+            int goldDark = rgb(138, 102, 34);
+            int aquaGem = rgb(86, 212, 232);
+
+            if (isTop) {
+                for (int i = 0; i < 16; i++) {
+                    out.setRGB(i, 0, goldDark);
+                    out.setRGB(i, 15, goldDark);
+                    out.setRGB(0, i, goldDark);
+                    out.setRGB(15, i, goldDark);
+                }
+                for (int i = 1; i <= 14; i++) {
+                    out.setRGB(i, 1, goldMid);
+                    out.setRGB(i, 14, goldMid);
+                    out.setRGB(1, i, goldMid);
+                    out.setRGB(14, i, goldMid);
+                }
+                // Crisp 5x5 crafting grid lines inside [2..13]
+                int[] lines = {4, 7, 10};
+                for (int l : lines) {
+                    for (int i = 2; i <= 13; i++) {
+                        out.setRGB(l, i, goldDark);
+                        out.setRGB(i, l, goldDark);
+                    }
+                }
+                // Corner brass rivets
+                out.setRGB(1, 1, goldBright);
+                out.setRGB(14, 1, goldBright);
+                out.setRGB(1, 14, goldBright);
+                out.setRGB(14, 14, goldBright);
+            } else {
+                // Top gilded rim + bottom corner brackets + subtle aqua center stud
+                for (int x = 0; x < 16; x++) {
+                    out.setRGB(x, 0, goldBright);
+                    out.setRGB(x, 1, goldDark);
+                    out.setRGB(x, 15, goldDark);
+                }
+                out.setRGB(0, 14, goldMid);
+                out.setRGB(1, 14, goldMid);
+                out.setRGB(14, 14, goldMid);
+                out.setRGB(15, 14, goldMid);
+                out.setRGB(7, 1, aquaGem);
+                out.setRGB(8, 1, aquaGem);
+            }
+            return out;
+        } catch (Exception e) {
+            GrwmMod.LOGGER.warn("Failed to style workbench texture {}", resourcePath, e);
+            return new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        }
     }
 
     private static void putResource(ZipOutputStream zos, String resourcePath, String zipPath) throws IOException {
