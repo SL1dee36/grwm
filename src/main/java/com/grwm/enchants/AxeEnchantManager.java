@@ -1,12 +1,16 @@
 package com.grwm.enchants;
 
 import com.grwm.GrwmMod;
+import com.mojang.math.Transformation;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,9 +47,11 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -54,48 +60,72 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   (one block per chop, top-to-bottom, without breaking the whole tree at once); Shift = normal axe
  * - Silkworm (grwm:silkworm): Shift+RMB on stripped log/wood restores bark using stick or bonemeal + 2 durability
  * - Executioner (grwm:executioner 1-3): crit applies Weakness, extra armor damage, shield disable, lvl3 mob stun
- * - Tomahawk (grwm:tomahawk): Shift+RMB throws axe up to 15 blocks, 75% base damage, Loyalty returns immediately
+ * - Tomahawk (grwm:tomahawk): Shift+RMB throws axe; locks axe in hand during flight/return;
+ *   returns immediately if mob survives, pierces through if mob is killed until hitting a block, then animates return.
  */
 public final class AxeEnchantManager {
     private static final List<ThrownTomahawk> THROWN_AXES = new CopyOnWriteArrayList<>();
+    private static final Map<UUID, ThrownTomahawk> IN_FLIGHT_BY_OWNER = new ConcurrentHashMap<>();
 
     private static final class ThrownTomahawk {
         final ServerLevel level;
         final UUID ownerId;
-        final ItemStack axeStack;
+        final ItemStack axeRef;
         final Display.ItemDisplay visual;
         final Vec3 velocity;
         final boolean hasLoyalty;
         final boolean fromCreative;
         final float damage;
+        final float baseYaw;
+        final Set<UUID> hitEntities = new HashSet<>();
         Vec3 pos;
         double distanceTraveled = 0.0;
         int ticksAlive = 0;
-        boolean stuck = false;
+        boolean stuckInBlock = false;
         int stuckTicks = 0;
+        boolean returning = false;
+        int returnTicks = 0;
+        float spinAngle = 0.0f;
 
-        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeStack, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, boolean hasLoyalty, boolean fromCreative, float damage) {
+        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeRef, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, float baseYaw, boolean hasLoyalty, boolean fromCreative, float damage) {
             this.level = level;
             this.ownerId = ownerId;
-            this.axeStack = axeStack;
+            this.axeRef = axeRef;
             this.visual = visual;
             this.pos = pos;
             this.velocity = velocity;
+            this.baseYaw = baseYaw;
             this.hasLoyalty = hasLoyalty;
             this.fromCreative = fromCreative;
             this.damage = damage;
         }
     }
 
+    public static boolean isTomahawkLocked(ServerPlayer player, ItemStack held) {
+        if (player == null || !IN_FLIGHT_BY_OWNER.containsKey(player.getUUID())) {
+            return false;
+        }
+        return !held.isEmpty() && AncientEnchantments.getLevel(held, player.level().registryAccess(), AncientEnchantments.TOMAHAWK) > 0;
+    }
+
     private AxeEnchantManager() {
     }
 
     public static void register() {
+        // Block breaking/attacking blocks while Tomahawk is in flight
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!world.isClientSide() && player instanceof ServerPlayer sp && isTomahawkLocked(sp, sp.getItemInHand(hand))) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
+
         // 1. Lumberjack: when breaking a log without Shift, break the HIGHEST connected log instead (1 block per chop)
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             if (world.isClientSide() || !(world instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer sp)) {
                 return true;
             }
+            if (isTomahawkLocked(sp, sp.getMainHandItem())) return false;
             if (!GrwmMod.getConfig().ancientEnchants.enabled || sp.isShiftKeyDown()) return true;
             if (!state.is(BlockTags.LOGS)) return true;
 
@@ -134,6 +164,9 @@ public final class AxeEnchantManager {
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (world.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
                 return InteractionResult.PASS;
+            }
+            if (isTomahawkLocked(sp, sp.getMainHandItem())) {
+                return InteractionResult.FAIL;
             }
             if (!GrwmMod.getConfig().ancientEnchants.enabled || !sp.isShiftKeyDown()) {
                 return InteractionResult.PASS;
@@ -181,10 +214,13 @@ public final class AxeEnchantManager {
             return InteractionResult.SUCCESS;
         });
 
-        // 3. Executioner: critical hit bonus effects
+        // 3. Executioner: critical hit bonus effects + Tomahawk lock while in flight
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
                 return InteractionResult.PASS;
+            }
+            if (isTomahawkLocked(sp, sp.getMainHandItem())) {
+                return InteractionResult.FAIL;
             }
             if (!GrwmMod.getConfig().ancientEnchants.enabled || !(entity instanceof LivingEntity target)) {
                 return InteractionResult.PASS;
@@ -230,16 +266,18 @@ public final class AxeEnchantManager {
             return InteractionResult.PASS;
         });
 
-        // 4. Tomahawk: Shift + RMB in air throws axe up to 15 blocks
+        // 4. Tomahawk: Shift + RMB throws axe; locks axe in hand until animated return completes
         UseItemCallback.EVENT.register((player, world, hand) -> {
             if (world.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
                 return InteractionResult.PASS;
             }
+            ItemStack axe = sp.getMainHandItem();
+            if (isTomahawkLocked(sp, axe)) {
+                return InteractionResult.FAIL;
+            }
             if (!GrwmMod.getConfig().ancientEnchants.enabled || !sp.isShiftKeyDown()) {
                 return InteractionResult.PASS;
             }
-
-            ItemStack axe = sp.getMainHandItem();
             if (AncientEnchantments.getLevel(axe, world.registryAccess(), AncientEnchantments.TOMAHAWK) <= 0) {
                 return InteractionResult.PASS;
             }
@@ -249,36 +287,35 @@ public final class AxeEnchantManager {
             boolean creative = sp.getAbilities().instabuild;
             float dmg = computeAxeThrowDamage(axe);
 
-            ItemStack thrownCopy = axe.copy();
-            if (!creative) {
-                sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            }
+            ItemStack visualCopy = axe.copy();
+            // Visually & functionally lock axe in player's hand while in flight
+            sp.getCooldowns().addCooldown(axe, 200);
 
-            Vec3 start = sp.getEyePosition();
-            Vec3 vel = sp.getLookAngle().normalize().scale(1.15);
+            Vec3 start = sp.getEyePosition().add(sp.getLookAngle().normalize().scale(0.6));
+            Vec3 vel = sp.getLookAngle().normalize().scale(1.25);
 
             Display.ItemDisplay visual = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, serverLevel);
             visual.setPos(start.x, start.y, start.z);
             visual.setYRot(sp.getYRot());
-            visual.setItemStack(thrownCopy.copy());
+            visual.setItemStack(visualCopy);
             serverLevel.addFreshEntity(visual);
 
-            THROWN_AXES.add(new ThrownTomahawk(serverLevel, sp.getUUID(), thrownCopy, visual, start, vel, loyalty, creative, dmg));
-            serverLevel.playSound(null, sp.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.8f, 1.2f);
+            ThrownTomahawk tomahawk = new ThrownTomahawk(serverLevel, sp.getUUID(), visualCopy, visual, start, vel, sp.getYRot(), loyalty, creative, dmg);
+            THROWN_AXES.add(tomahawk);
+            IN_FLIGHT_BY_OWNER.put(sp.getUUID(), tomahawk);
+            serverLevel.playSound(null, sp.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.85f, 1.15f);
             return InteractionResult.SUCCESS;
         });
 
-        // Tick flying tomahawks
+        // Tick flying & returning tomahawks
         ServerTickEvents.END_SERVER_TICK.register(AxeEnchantManager::tickTomahawks);
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             for (ThrownTomahawk t : THROWN_AXES) {
                 if (t.visual.isAlive()) t.visual.discard();
-                if (!t.fromCreative) {
-                    t.level.addFreshEntity(new ItemEntity(t.level, t.pos.x, t.pos.y, t.pos.z, t.axeStack));
-                }
             }
             THROWN_AXES.clear();
+            IN_FLIGHT_BY_OWNER.clear();
         });
     }
 
@@ -286,92 +323,139 @@ public final class AxeEnchantManager {
         if (THROWN_AXES.isEmpty()) return;
         for (ThrownTomahawk t : THROWN_AXES) {
             t.ticksAlive++;
+            ServerPlayer owner = server.getPlayerList().getPlayer(t.ownerId);
 
-            if (t.stuck) {
+            // If owner disconnected or died, discard cleanly
+            if (owner == null || !owner.isAlive() || owner.level() != t.level) {
+                finishTomahawk(server, t);
+                continue;
+            }
+
+            // Phase 2: Animated return flight straight back to player's hand
+            if (t.returning) {
+                t.returnTicks++;
+                Vec3 handTarget = owner.position().add(0.0, 1.15, 0.0);
+                Vec3 toOwner = handTarget.subtract(t.pos);
+                double dist = toOwner.length();
+                double returnSpeed = t.hasLoyalty ? 1.85 : 1.45;
+
+                if (dist <= 1.35 || t.returnTicks > 55) {
+                    finishTomahawk(server, t);
+                    continue;
+                }
+
+                Vec3 step = toOwner.normalize().scale(Math.min(returnSpeed, dist));
+                t.pos = t.pos.add(step);
+                t.spinAngle = (t.spinAngle - 50.0f) % 360.0f;
+                updateTomahawkVisual(t, (float) (Math.toDegrees(Math.atan2(-step.x, step.z))));
+                t.level.sendParticles(ParticleTypes.CRIT, t.pos.x, t.pos.y, t.pos.z, 1, 0.06, 0.06, 0.06, 0.0);
+                continue;
+            }
+
+            // Brief impact pause when stuck in a block (3 ticks), then animate return
+            if (t.stuckInBlock) {
                 t.stuckTicks++;
-                if (t.stuckTicks >= 30) { // 1.5 seconds -> return to hand
-                    returnTomahawk(server, t);
-                    THROWN_AXES.remove(t);
+                if (t.stuckTicks >= (t.hasLoyalty ? 1 : 4)) {
+                    t.stuckInBlock = false;
+                    t.returning = true;
                 }
                 continue;
             }
 
+            // Phase 1: Outbound flight
             Vec3 next = t.pos.add(t.velocity);
             t.distanceTraveled += t.velocity.length();
 
-            boolean hitSomething = false;
-
-            // Check entity hit along flight segment with generous hitbox
-            AABB searchBox = new AABB(t.pos, next).inflate(0.9);
+            // Check entity hit along flight segment
+            AABB searchBox = new AABB(t.pos, next).inflate(0.95);
             List<LivingEntity> entities = t.level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                    e -> e.isAlive() && !e.getUUID().equals(t.ownerId)
+                    e -> e.isAlive()
+                            && !e.getUUID().equals(t.ownerId)
+                            && !t.hitEntities.contains(e.getUUID())
                             && e.getBoundingBox().inflate(0.45).clip(t.pos, next).isPresent());
+
             if (!entities.isEmpty()) {
                 LivingEntity victim = entities.get(0);
-                ServerPlayer owner = server.getPlayerList().getPlayer(t.ownerId);
-                var dmgSource = owner != null
-                        ? t.level.damageSources().playerAttack(owner)
-                        : t.level.damageSources().generic();
+                t.hitEntities.add(victim.getUUID());
+                var dmgSource = t.level.damageSources().playerAttack(owner);
                 victim.hurtServer(t.level, dmgSource, t.damage);
                 victim.knockback(0.45, -t.velocity.x, -t.velocity.z, dmgSource, t.damage);
-                t.pos = victim.position().add(0, victim.getBbHeight() * 0.5, 0);
-                t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
+
+                Vec3 hitPos = victim.position().add(0, victim.getBbHeight() * 0.55, 0);
                 t.level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 1.0f);
-                t.level.sendParticles(ParticleTypes.CRIT, t.pos.x, t.pos.y, t.pos.z, 10, 0.25, 0.25, 0.25, 0.15);
-                if (!t.fromCreative && t.axeStack.isDamageableItem()) {
-                    t.axeStack.setDamageValue(Math.min(t.axeStack.getMaxDamage() - 1, t.axeStack.getDamageValue() + 1));
+                t.level.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 12, 0.25, 0.25, 0.25, 0.15);
+
+                // Damage the axe in player's hand in survival
+                if (!t.fromCreative) {
+                    ItemStack held = owner.getMainHandItem();
+                    if (!held.isEmpty() && held.isDamageableItem()
+                            && AncientEnchantments.getLevel(held, t.level.registryAccess(), AncientEnchantments.TOMAHAWK) > 0) {
+                        held.hurtAndBreak(1, owner, EquipmentSlot.MAINHAND);
+                    }
                 }
-                hitSomething = true;
+
+                // If mob SURVIVED -> immediately start animated return back to player!
+                // If mob WAS KILLED -> pierce right through and keep flying until hitting a block!
+                if (victim.isAlive()) {
+                    t.pos = hitPos;
+                    updateTomahawkVisual(t, t.baseYaw);
+                    t.returning = true;
+                    continue;
+                }
             }
 
-            // Check block hit
-            if (!hitSomething) {
-                HitResult blockHit = t.level.clip(new ClipContext(t.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, t.visual));
-                if (blockHit.getType() == HitResult.Type.BLOCK) {
-                    t.pos = blockHit.getLocation();
-                    t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
-                    t.level.playSound(null, BlockPos.containing(t.pos), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.BLOCKS, 0.8f, 1.1f);
-                    hitSomething = true;
-                }
+            // Check block collision along flight segment
+            HitResult blockHit = t.level.clip(new ClipContext(t.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, t.visual));
+            if (blockHit.getType() == HitResult.Type.BLOCK) {
+                t.pos = blockHit.getLocation();
+                updateTomahawkVisual(t, t.baseYaw);
+                t.level.playSound(null, BlockPos.containing(t.pos), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.BLOCKS, 0.85f, 1.1f);
+                t.level.sendParticles(ParticleTypes.CRIT, t.pos.x, t.pos.y, t.pos.z, 6, 0.15, 0.15, 0.15, 0.08);
+                t.stuckInBlock = true;
+                t.stuckTicks = 0;
+                continue;
             }
 
-            if (hitSomething || t.distanceTraveled >= 15.0 || t.ticksAlive > 30) {
-                if (t.hasLoyalty) {
-                    // Loyalty: return immediately!
-                    returnTomahawk(server, t);
-                    THROWN_AXES.remove(t);
-                } else {
-                    // Stick visibly for 1.5s (30 ticks), then return to hand
-                    t.stuck = true;
-                    t.stuckTicks = 0;
-                }
-            } else {
+            // Max distance reached without hitting a block -> start animated return
+            if (t.distanceTraveled >= 18.0 || t.ticksAlive > 28) {
                 t.pos = next;
-                t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
-                t.visual.setXRot((t.visual.getXRot() + 45.0f) % 360.0f);
+                updateTomahawkVisual(t, t.baseYaw);
+                t.returning = true;
+                continue;
             }
+
+            // Continue spinning forward
+            t.pos = next;
+            t.spinAngle = (t.spinAngle + 45.0f) % 360.0f;
+            updateTomahawkVisual(t, t.baseYaw);
         }
     }
 
-    private static void returnTomahawk(net.minecraft.server.MinecraftServer server, ThrownTomahawk t) {
+    private static void updateTomahawkVisual(ThrownTomahawk t, float yawDeg) {
+        if (!t.visual.isAlive()) return;
+        t.visual.setPos(t.pos.x, t.pos.y, t.pos.z);
+        t.visual.setYRot(yawDeg);
+        Quaternionf rot = new Quaternionf().rotateX((float) Math.toRadians(t.spinAngle));
+        t.visual.setTransformation(new Transformation(
+                new Vector3f(0.0f, 0.0f, 0.0f),
+                rot,
+                new Vector3f(1.0f, 1.0f, 1.0f),
+                new Quaternionf()
+        ));
+    }
+
+    private static void finishTomahawk(net.minecraft.server.MinecraftServer server, ThrownTomahawk t) {
         if (t.visual.isAlive()) {
             t.visual.discard();
         }
-        if (t.fromCreative) {
-            return;
-        }
+        THROWN_AXES.remove(t);
+        IN_FLIGHT_BY_OWNER.remove(t.ownerId, t);
+
         ServerPlayer owner = server.getPlayerList().getPlayer(t.ownerId);
         if (owner != null && owner.isAlive()) {
-            if (owner.getMainHandItem().isEmpty()) {
-                owner.setItemInHand(InteractionHand.MAIN_HAND, t.axeStack);
-            } else if (!owner.getInventory().add(t.axeStack)) {
-                t.level.addFreshEntity(new ItemEntity(t.level, owner.getX(), owner.getY(), owner.getZ(), t.axeStack));
-            }
-            t.level.playSound(null, owner.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8f, 1.2f);
-        } else {
-            ItemEntity drop = new ItemEntity(t.level, t.pos.x, t.pos.y, t.pos.z, t.axeStack);
-            drop.setPickUpDelay(0);
-            t.level.addFreshEntity(drop);
+            // Clear the lock cooldown on the axe immediately upon catching it
+            owner.getCooldowns().addCooldown(t.axeRef, 0);
+            t.level.playSound(null, owner.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8f, 1.25f);
         }
     }
 
