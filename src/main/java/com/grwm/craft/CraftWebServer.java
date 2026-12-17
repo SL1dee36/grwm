@@ -242,6 +242,168 @@ public final class CraftWebServer {
         return cached;
     }
 
+    private static final List<String> CREATIVE_TAB_ORDER = List.of(
+            "building", "colored", "natural", "functional", "redstone", "tools", "combat", "food", "ingredients"
+    );
+
+    private static String classifyCreativeTab(String path, boolean isBlock) {
+        String s = path.toLowerCase();
+        // 1. Combat
+        if (s.endsWith("_sword") || s.endsWith("_helmet") || s.endsWith("_chestplate")
+                || s.endsWith("_leggings") || s.endsWith("_boots") || s.endsWith("_horse_armor")
+                || s.endsWith("_arrow") || s.equals("arrow") || s.equals("bow") || s.equals("crossbow")
+                || s.equals("shield") || s.equals("trident") || s.equals("mace") || s.equals("totem_of_undying")
+                || s.equals("turtle_helmet") || s.endsWith("_spear") || s.equals("wind_charge")
+                || s.equals("spectral_arrow") || s.equals("tipped_arrow") || s.equals("wolf_armor")) {
+            return "combat";
+        }
+        // 2. Tools & Utilities
+        if (s.endsWith("_pickaxe") || s.endsWith("_axe") || s.endsWith("_shovel") || s.endsWith("_hoe")
+                || s.endsWith("_bucket") || s.equals("bucket") || s.endsWith("_boat") || s.endsWith("_raft")
+                || s.endsWith("_minecart") || s.equals("minecart") || s.equals("flint_and_steel")
+                || s.equals("shears") || s.equals("fishing_rod") || s.equals("compass") || s.equals("recovery_compass")
+                || s.equals("clock") || s.equals("spyglass") || s.equals("brush") || s.equals("lead")
+                || s.equals("name_tag") || s.equals("saddle") || s.equals("elytra") || s.equals("firework_rocket")
+                || s.startsWith("music_disc_") || s.equals("goat_horn") || s.endsWith("_bundle") || s.equals("bundle")
+                || s.equals("writable_book") || s.equals("map") || s.equals("filled_map") || s.equals("ender_pearl")
+                || s.equals("ender_eye")) {
+            return "tools";
+        }
+        // 3. Food & Drinks
+        if (s.contains("potion") || s.endsWith("_stew") || s.endsWith("_soup") || s.contains("apple")
+                || s.contains("beef") || s.contains("porkchop") || s.contains("mutton") || s.contains("chicken")
+                || s.contains("rabbit") && !s.contains("foot") && !s.contains("hide") && !s.contains("spawn")
+                || s.contains("cod") && !s.contains("bucket") && !s.contains("spawn")
+                || s.contains("salmon") && !s.contains("bucket") && !s.contains("spawn")
+                || s.equals("bread") || s.equals("cake") || s.equals("cookie") || s.equals("pumpkin_pie")
+                || s.equals("melon_slice") || s.equals("carrot") || s.equals("golden_carrot") || s.equals("potato")
+                || s.equals("baked_potato") || s.equals("poisonous_potato") || s.equals("beetroot")
+                || s.equals("dried_kelp") || s.equals("sweet_berries") || s.equals("glow_berries")
+                || s.equals("honey_bottle") || s.equals("milk_bucket") || s.equals("rotten_flesh")
+                || s.equals("spider_eye") || s.equals("chorus_fruit") || s.equals("pufferfish") || s.equals("tropical_fish")) {
+            return "food";
+        }
+        // 4. Redstone
+        if (s.contains("redstone") || s.contains("piston") || s.contains("observer") || s.contains("dispenser")
+                || s.contains("dropper") || s.contains("hopper") || s.contains("repeater") || s.contains("comparator")
+                || s.contains("lever") || s.contains("tripwire") || s.contains("daylight_detector")
+                || s.contains("target") || s.contains("sculk_sensor") || s.contains("calibrated_sculk")
+                || s.contains("crafter") || s.contains("copper_bulb") || s.endsWith("_rail") || s.equals("rail")
+                || s.endsWith("_button") || s.endsWith("_pressure_plate") || s.equals("tnt") || s.equals("note_block")
+                || s.equals("jukebox") || s.equals("lightning_rod") || s.equals("lectern") || s.equals("slime_block")
+                || s.equals("honey_block")) {
+            return "redstone";
+        }
+        // 5. Colored Blocks
+        if (s.endsWith("_wool") || s.endsWith("_carpet") || s.endsWith("_terracotta") || s.endsWith("_concrete")
+                || s.endsWith("_concrete_powder") || s.endsWith("_stained_glass") || s.endsWith("_stained_glass_pane")
+                || s.endsWith("_shulker_box") || s.endsWith("_bed") || s.endsWith("_candle") || s.endsWith("_banner")
+                || s.equals("glass") || s.equals("glass_pane") || s.equals("tinted_glass")) {
+            return "colored";
+        }
+        // 6. Functional Blocks
+        if (s.contains("crafting_table") || s.contains("furnace") || s.contains("smoker") || s.contains("anvil")
+                || s.contains("enchanting_table") || s.contains("brewing_stand") || s.contains("beacon")
+                || s.contains("chest") || s.contains("barrel") || s.contains("bookshelf") || s.contains("torch")
+                || s.contains("lantern") || s.contains("campfire") || s.contains("sign") || s.contains("item_frame")
+                || s.contains("painting") || s.contains("armor_stand") || s.contains("bell") || s.contains("loom")
+                || s.contains("cartography") || s.contains("fletching") || s.contains("smithing") || s.contains("grindstone")
+                || s.contains("stonecutter") || s.contains("composter") || s.contains("cauldron") || s.contains("lodestone")
+                || s.contains("respawn_anchor") || s.contains("conduit") || s.contains("end_rod") || s.contains("scaffolding")
+                || s.contains("ladder") || s.contains("flower_pot") || s.contains("decorated_pot") || s.contains("vault")
+                || s.contains("trial_spawner") || s.contains("spawner") || s.contains("head") || s.contains("skull")) {
+            return "functional";
+        }
+        // 7. Natural Blocks
+        if (s.contains("grass") || s.contains("dirt") || s.contains("podzol") || s.contains("mycelium")
+                || s.contains("mud") && !s.contains("brick") || s.contains("sand") && !s.contains("sandstone")
+                || s.contains("gravel") || s.contains("clay") && !s.contains("terracotta") || s.contains("snow")
+                || s.contains("ice") || s.contains("ore") || s.endsWith("_log") || s.endsWith("_stem")
+                || s.endsWith("_leaves") || s.endsWith("_sapling") || s.endsWith("_seeds") || s.contains("moss")
+                || s.contains("azalea") || s.contains("dripleaf") || s.contains("fern") || s.contains("flower")
+                || s.contains("tulip") || s.contains("orchid") || s.contains("dandelion") || s.contains("poppy")
+                || s.contains("allium") || s.contains("bluet") || s.contains("daisy") || s.contains("cornflower")
+                || s.contains("lily") || s.contains("rose") || s.contains("sunflower") || s.contains("lilac")
+                || s.contains("peony") || s.contains("mushroom") || s.contains("fungus") || s.contains("roots")
+                || s.contains("vine") || s.contains("kelp") || s.contains("seagrass") || s.contains("coral")
+                || s.contains("cactus") || s.contains("sugar_cane") || s.contains("bamboo") && !s.contains("mosaic") && !s.contains("plank")
+                || s.contains("pumpkin") || s.contains("melon") || s.contains("hay_block") || s.contains("sculk")
+                || s.contains("amethyst") || s.contains("dripstone") || s.contains("obsidian") || s.contains("bedrock")
+                || s.contains("netherrack") || s.contains("soul_soil") || s.contains("basalt") || s.contains("end_stone") && !s.contains("brick")
+                || s.contains("bee_nest") || s.contains("sponge") || s.contains("magma") || s.contains("glowstone")
+                || s.contains("calcite") || s.contains("tuff") && !s.contains("brick") && !s.contains("polished")
+                || s.equals("stone") || s.equals("granite") || s.equals("diorite") || s.equals("andesite")
+                || s.equals("deepslate") || s.equals("cobblestone") || s.equals("cobbled_deepslate") || s.equals("blackstone")) {
+            return "natural";
+        }
+        // 8. Building Blocks (remaining blocks)
+        if (isBlock) {
+            return "building";
+        }
+        // 9. Ingredients (default for non-block items)
+        return "ingredients";
+    }
+
+    private static boolean isFlatBlockItem(String path) {
+        String s = path.toLowerCase();
+        return s.endsWith("_door") || s.endsWith("_sign") || s.endsWith("_hanging_sign")
+                || s.endsWith("_sapling") || s.endsWith("_torch") || s.equals("torch")
+                || s.endsWith("_rail") || s.equals("rail") || s.endsWith("_candle") || s.equals("candle")
+                || s.endsWith("_lantern") || s.equals("lantern") || s.equals("chain") || s.equals("iron_bars")
+                || s.equals("ladder") || s.equals("vine") || s.equals("cobweb") || s.equals("lever")
+                || s.endsWith("_pane") || s.contains("flower") || s.contains("tulip") || s.contains("poppy")
+                || s.contains("dandelion") || s.contains("orchid") || s.contains("daisy") || s.contains("allium")
+                || s.contains("fern") || s.contains("mushroom") || s.contains("coral") && !s.contains("block")
+                || s.contains("seagrass") || s.contains("kelp") || s.contains("dripleaf") || s.contains("azalea")
+                || s.contains("bamboo") && !s.contains("block") && !s.contains("plank") && !s.contains("mosaic")
+                || s.equals("barrier") || s.equals("bell") || s.equals("campfire") || s.equals("soul_campfire")
+                || s.equals("brewing_stand") || s.equals("cauldron") || s.equals("hopper") || s.equals("flower_pot")
+                || s.endsWith("_bed") || s.endsWith("_banner") || s.endsWith("_carpet") || s.endsWith("_button")
+                || s.endsWith("_pressure_plate") || s.contains("grass") && !s.equals("grass_block")
+                || s.equals("redstone_wire") || s.equals("tripwire_hook") || s.equals("repeater") || s.equals("comparator")
+                || s.equals("sugar_cane") || s.equals("scaffolding") || s.equals("pointed_dripstone")
+                || s.equals("amethyst_cluster") || s.endsWith("_bud") || s.equals("glow_lichen") || s.equals("hanging_roots")
+                || s.equals("spore_blossom") || s.equals("pink_petals") || s.equals("lily_pad") || s.equals("dead_bush")
+                || s.equals("sweet_berry_bush") || s.equals("sea_pickle") || s.equals("turtle_egg") || s.equals("sniffer_egg");
+    }
+
+    private static Map<String, String> resolveCubeFaces(String path, String fallbackIcon) {
+        if (fallbackIcon == null || fallbackIcon.isEmpty() || fallbackIcon.startsWith("/icons/item/") || isFlatBlockItem(path)) {
+            return null;
+        }
+        String base = path;
+        if (base.startsWith("waxed_")) base = base.substring(6);
+        if (base.startsWith("infested_")) base = base.substring(9);
+
+        String top = null;
+        String front = null;
+        String side = null;
+
+        if (hasEmbeddedIcon("block/" + base + "_top.png")) top = "/icons/block/" + base + "_top.png";
+        if (hasEmbeddedIcon("block/" + base + "_front.png")) front = "/icons/block/" + base + "_front.png";
+        if (hasEmbeddedIcon("block/" + base + "_side.png")) side = "/icons/block/" + base + "_side.png";
+
+        if (base.equals("grass_block")) {
+            top = "/icons/block/grass_block_top.png";
+            side = "/icons/block/grass_block_side.png";
+            front = side;
+        } else if (base.endsWith("_log") || base.endsWith("_stem")) {
+            if (hasEmbeddedIcon("block/" + base + "_top.png")) top = "/icons/block/" + base + "_top.png";
+            if (hasEmbeddedIcon("block/" + base + ".png")) {
+                side = "/icons/block/" + base + ".png";
+                front = side;
+            }
+        } else if (base.equals("quartz_block") || base.startsWith("quartz_")) {
+            if (hasEmbeddedIcon("block/quartz_block_top.png")) top = "/icons/block/quartz_block_top.png";
+            if (hasEmbeddedIcon("block/quartz_block_side.png")) side = "/icons/block/quartz_block_side.png";
+        }
+
+        String finalTop = top != null ? top : fallbackIcon;
+        String finalLeft = front != null ? front : (side != null ? side : fallbackIcon);
+        String finalRight = side != null ? side : (front != null ? front : fallbackIcon);
+        return Map.of("top", finalTop, "left", finalLeft, "right", finalRight);
+    }
+
     private static boolean hasEmbeddedIcon(String relPath) {
         return CraftWebServer.class.getResource("/web/icons/" + relPath) != null;
     }
@@ -358,14 +520,28 @@ public final class CraftWebServer {
                 if (item == Items.AIR) continue;
                 Identifier key = BuiltInRegistries.ITEM.getKey(item);
                 boolean isBlock = item instanceof BlockItem;
+                String iconUrl = resolveIconUrl(key.getPath(), isBlock);
+                String tab = classifyCreativeTab(key.getPath(), isBlock);
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("id", key.toString());
                 entry.put("path", key.getPath());
                 entry.put("block", isBlock);
-                entry.put("icon", resolveIconUrl(key.getPath(), isBlock));
+                entry.put("tab", tab);
+                entry.put("icon", iconUrl);
+                if (isBlock) {
+                    Map<String, String> cube = resolveCubeFaces(key.getPath(), iconUrl);
+                    if (cube != null) {
+                        entry.put("cube", cube);
+                    }
+                }
                 vanillaItems.add(entry);
             }
-            vanillaItems.sort(Comparator.comparing(m -> (String) m.get("id")));
+            vanillaItems.sort(Comparator
+                    .comparingInt((Map<String, Object> m) -> {
+                        int idx = CREATIVE_TAB_ORDER.indexOf(m.get("tab"));
+                        return idx < 0 ? 99 : idx;
+                    })
+                    .thenComparing(m -> (String) m.get("id")));
             cachedVanillaItems = vanillaItems;
         }
 
