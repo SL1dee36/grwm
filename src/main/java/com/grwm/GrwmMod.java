@@ -52,7 +52,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.12.0r4-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.12.0r5-26.4");
 
         SitManager.register();
         LayManager.register();

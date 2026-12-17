@@ -45,10 +45,11 @@ public abstract class AnvilMenuCustomMixin extends ItemCombinerMenu {
         ItemStack left = this.inputSlots.getItem(0);
         ItemStack right = this.inputSlots.getItem(1);
 
-        // 1. Check Destroyer / Executioner Netherite Upgrade + x2 XP scaling
+        // 1. Check Destroyer / Executioner / Tomahawk Netherite Upgrade + repair cost scaling (can hit "Too Expensive!")
         if (GrwmMod.getConfig().ancientEnchants.enabled && !left.isEmpty() && !right.isEmpty()) {
             if (grwm$tryTieredAncientUpgrade(left, right, AncientEnchantments.DESTROYER, false)
-                    || grwm$tryTieredAncientUpgrade(left, right, AncientEnchantments.EXECUTIONER, true)) {
+                    || grwm$tryTieredAncientUpgrade(left, right, AncientEnchantments.EXECUTIONER, true)
+                    || grwm$tryTieredAncientUpgrade(left, right, AncientEnchantments.TOMAHAWK, false)) {
                 ci.cancel();
                 return;
             }
@@ -89,14 +90,26 @@ public abstract class AnvilMenuCustomMixin extends ItemCombinerMenu {
             var holderOpt = AncientEnchantments.lookup(regs, enchKey);
             if (holderOpt.isEmpty()) return false;
 
+            int repairCost = left.getOrDefault(DataComponents.REPAIR_COST, 0);
+            ItemEnchantments existing = left.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+            int baseTierCost = (nextLvl == 2) ? 18 : 28;
+            int xpCost = baseTierCost + repairCost + existing.size() * 2;
+
+            // Enforce vanilla anvil "Too Expensive!" cap (40+ levels) in survival so heavily worked/enchanted items can fail
+            boolean creative = this.player != null && this.player.getAbilities().instabuild;
+            if (!creative && xpCost >= 40) {
+                this.resultSlots.setItem(0, ItemStack.EMPTY);
+                this.cost.set(xpCost);
+                this.repairItemCountCost = 0;
+                this.broadcastChanges();
+                return true;
+            }
+
             ItemStack result = left.copy();
-            ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(result.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+            ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(existing);
             mutable.set(holderOpt.get(), nextLvl);
             result.set(DataComponents.ENCHANTMENTS, mutable.toImmutable());
-
-            // x2 XP cost each tier: lvl 2 = base*2 (30), lvl 3 = base*4 (60)
-            int base = GrwmMod.getConfig().ancientEnchants.anvilTierBaseXp;
-            int xpCost = base * (1 << (nextLvl - 1));
+            result.set(DataComponents.REPAIR_COST, Math.min(39, repairCost * 2 + 1));
 
             this.resultSlots.setItem(0, result);
             this.cost.set(xpCost);

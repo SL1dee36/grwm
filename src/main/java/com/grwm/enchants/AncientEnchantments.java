@@ -47,7 +47,7 @@ public final class AncientEnchantments {
             new AncientDef(LUMBERJACK, "Дровосек", 1),
             new AncientDef(SILKWORM, "Шелкопряд", 1),
             new AncientDef(EXECUTIONER, "Палач", 3),
-            new AncientDef(TOMAHAWK, "Томагавк", 1),
+            new AncientDef(TOMAHAWK, "Томагавк", 3),
             new AncientDef(VAMPIRISM, "Вампиризм", 1),
             new AncientDef(PARRY, "Парирование", 1),
             new AncientDef(REAPER, "Жнец", 1)

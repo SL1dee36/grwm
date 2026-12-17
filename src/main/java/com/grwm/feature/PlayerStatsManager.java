@@ -102,7 +102,7 @@ public final class PlayerStatsManager {
 
         Component header = TextFormatter.formatNoItalic(
                 "&7Игрок: &f" + player.getName().getString()
-                        + "   &8|   &7Версия: &f1.12.0r4-26.4\n"
+                        + "   &8|   &7Версия: &f1.12.0r5-26.4\n"
                         + "&7Автор мода: &#F6C177SL1dee36 (Nazaryan Artem)"
         );
 

@@ -76,6 +76,9 @@ public final class AxeEnchantManager {
         final boolean fromCreative;
         final float damage;
         final float baseYaw;
+        final double gravity;
+        final double maxDistance;
+        final int maxTicks;
         final Set<UUID> hitEntities = new HashSet<>();
         Vec3 pos;
         Vec3 velocity;
@@ -87,7 +90,7 @@ public final class AxeEnchantManager {
         int returnTicks = 0;
         float spinAngle = 0.0f;
 
-        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeRef, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, float baseYaw, boolean hasLoyalty, boolean fromCreative, float damage) {
+        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeRef, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, float baseYaw, boolean hasLoyalty, boolean fromCreative, float damage, double gravity, double maxDistance, int maxTicks) {
             this.level = level;
             this.ownerId = ownerId;
             this.axeRef = axeRef;
@@ -98,6 +101,9 @@ public final class AxeEnchantManager {
             this.hasLoyalty = hasLoyalty;
             this.fromCreative = fromCreative;
             this.damage = damage;
+            this.gravity = gravity;
+            this.maxDistance = maxDistance;
+            this.maxTicks = maxTicks;
         }
     }
 
@@ -266,7 +272,7 @@ public final class AxeEnchantManager {
             return InteractionResult.PASS;
         });
 
-        // 4. Tomahawk: Shift + RMB throws axe; locks axe in hand until animated return completes
+        // 4. Tomahawk (1-3): RMB WITHOUT Shift throws axe; Shift+RMB does NOT throw
         UseItemCallback.EVENT.register((player, world, hand) -> {
             if (world.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer sp)) {
                 return InteractionResult.PASS;
@@ -275,17 +281,29 @@ public final class AxeEnchantManager {
             if (isTomahawkLocked(sp, axe)) {
                 return InteractionResult.FAIL;
             }
-            if (!GrwmMod.getConfig().ancientEnchants.enabled || !sp.isShiftKeyDown()) {
+            if (!GrwmMod.getConfig().ancientEnchants.enabled || sp.isShiftKeyDown()) {
                 return InteractionResult.PASS;
             }
-            if (AncientEnchantments.getLevel(axe, world.registryAccess(), AncientEnchantments.TOMAHAWK) <= 0) {
+            int lvl = AncientEnchantments.getLevel(axe, world.registryAccess(), AncientEnchantments.TOMAHAWK);
+            if (lvl <= 0) {
                 return InteractionResult.PASS;
             }
 
             ServerLevel serverLevel = (ServerLevel) world;
             boolean loyalty = AncientEnchantments.getLevel(axe, world.registryAccess(), Enchantments.LOYALTY) > 0;
             boolean creative = sp.getAbilities().instabuild;
-            float dmg = computeAxeThrowDamage(axe);
+
+            // Level scaling:
+            // lvl 1: standard arc (speed 1.32, gravity -0.055, range 22)
+            // lvl 2: farther & flatter (speed 1.60, gravity -0.028, range 34)
+            // lvl 3: very far & almost laser-flat (speed 1.95, gravity -0.008, range 52)
+            double speed = lvl >= 3 ? 1.95 : (lvl == 2 ? 1.60 : 1.32);
+            double loft = lvl >= 3 ? 0.03 : (lvl == 2 ? 0.09 : 0.14);
+            double gravity = lvl >= 3 ? -0.008 : (lvl == 2 ? -0.028 : -0.055);
+            double maxDist = lvl >= 3 ? 52.0 : (lvl == 2 ? 34.0 : 22.0);
+            int maxTicks = lvl >= 3 ? 58 : (lvl == 2 ? 46 : 36);
+            float dmgMult = lvl >= 3 ? 1.33f : (lvl == 2 ? 1.15f : 1.0f);
+            float dmg = computeAxeThrowDamage(axe) * dmgMult;
 
             ItemStack visualCopy = axe.copy();
             // Visually & functionally lock axe in player's hand while in flight
@@ -293,8 +311,7 @@ public final class AxeEnchantManager {
 
             Vec3 look = sp.getLookAngle().normalize();
             Vec3 start = sp.getEyePosition().add(look.scale(0.6));
-            // Initial ballistic velocity with slight upward loft for natural arc
-            Vec3 vel = look.scale(1.32).add(0.0, 0.14, 0.0);
+            Vec3 vel = look.scale(speed).add(0.0, loft, 0.0);
 
             Display.ItemDisplay visual = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, serverLevel);
             visual.setPos(start.x, start.y, start.z);
@@ -305,7 +322,7 @@ public final class AxeEnchantManager {
             visual.setTransformationInterpolationDelay(0);
             serverLevel.addFreshEntity(visual);
 
-            ThrownTomahawk tomahawk = new ThrownTomahawk(serverLevel, sp.getUUID(), visualCopy, visual, start, vel, sp.getYRot(), loyalty, creative, dmg);
+            ThrownTomahawk tomahawk = new ThrownTomahawk(serverLevel, sp.getUUID(), visualCopy, visual, start, vel, sp.getYRot(), loyalty, creative, dmg, gravity, maxDist, maxTicks);
             updateTomahawkVisual(tomahawk, sp.getYRot());
             THROWN_AXES.add(tomahawk);
             IN_FLIGHT_BY_OWNER.put(sp.getUUID(), tomahawk);
@@ -368,8 +385,8 @@ public final class AxeEnchantManager {
                 continue;
             }
 
-            // Phase 1: Outbound ballistic arc with gravity & air drag
-            t.velocity = t.velocity.scale(0.992).add(0.0, -0.055, 0.0);
+            // Phase 1: Outbound ballistic arc with level-scaled gravity & air drag
+            t.velocity = t.velocity.scale(0.992).add(0.0, t.gravity, 0.0);
             Vec3 next = t.pos.add(t.velocity);
             t.distanceTraveled += t.velocity.length();
 
@@ -424,7 +441,7 @@ public final class AxeEnchantManager {
             }
 
             // Max distance reached without hitting a block -> start animated return
-            if (t.distanceTraveled >= 22.0 || t.ticksAlive > 36) {
+            if (t.distanceTraveled >= t.maxDistance || t.ticksAlive > t.maxTicks) {
                 t.pos = next;
                 updateTomahawkVisual(t, t.baseYaw);
                 t.returning = true;

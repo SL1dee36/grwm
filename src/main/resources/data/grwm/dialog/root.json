@@ -12,7 +12,7 @@
       "type": "minecraft:plain_message",
       "contents": [
         { "text": "Версия: ", "color": "gray" },
-        { "text": "1.12.0r4-26.4", "color": "white" },
+        { "text": "1.12.0r5-26.4", "color": "white" },
         { "text": " (Minecraft 26.4)\n", "color": "dark_gray" },
         { "text": "Автор: ", "color": "gray" },
         { "text": "SL1dee36 (Nazaryan Artem)", "color": "#F6C177" }
