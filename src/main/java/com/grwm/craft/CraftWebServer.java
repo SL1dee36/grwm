@@ -22,6 +22,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -40,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import java.util.zip.GZIPOutputStream;
 
 /**
  * On-demand embedded HTTP server for /cc Web Craft Editor:
@@ -51,6 +53,12 @@ public final class CraftWebServer {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Map<String, AdminSession> TOKENS = new ConcurrentHashMap<>();
+    private static final Map<String, byte[]> ICON_CACHE = new ConcurrentHashMap<>();
+    private static final byte[] ICON_MISSING = new byte[0];
+
+    private static volatile byte[] cachedHtml;
+    private static volatile List<Map<String, Object>> cachedVanillaItems;
+    private static volatile List<String> cachedAttributes;
 
     private static HttpServer httpServer;
     private static MinecraftServer mcServer;
@@ -146,7 +154,7 @@ public final class CraftWebServer {
         srv.createContext("/api/workbenches", CraftWebServer::handleWorkbenches);
         srv.createContext("/api/recipes", CraftWebServer::handleRecipes);
         srv.createContext("/api/reload", CraftWebServer::handleReload);
-        srv.setExecutor(Executors.newFixedThreadPool(4));
+        srv.setExecutor(Executors.newFixedThreadPool(8));
         srv.start();
         httpServer = srv;
         lastActivityMs = System.currentTimeMillis();
@@ -189,18 +197,18 @@ public final class CraftWebServer {
                     "<body style='background:#0f172a;color:#e2e8f0;font-family:sans-serif;padding:40px'><h2>403 — Доступ запрещён</h2><p>Запросите новую ссылку командой <code>/cc</code> в игре.</p></body>");
             return;
         }
-        try (InputStream is = CraftWebServer.class.getResourceAsStream("/web/craft_editor.html")) {
-            if (is == null) {
-                sendText(ex, 500, "text/plain", "craft_editor.html missing in jar");
-                return;
-            }
-            byte[] html = is.readAllBytes();
-            ex.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-            ex.sendResponseHeaders(200, html.length);
-            try (OutputStream os = ex.getResponseBody()) {
-                os.write(html);
+        byte[] html = cachedHtml;
+        if (html == null) {
+            try (InputStream is = CraftWebServer.class.getResourceAsStream("/web/craft_editor.html")) {
+                if (is == null) {
+                    sendText(ex, 500, "text/plain", "craft_editor.html missing in jar");
+                    return;
+                }
+                html = is.readAllBytes();
+                cachedHtml = html;
             }
         }
+        sendBytes(ex, 200, "text/html; charset=utf-8", html);
     }
 
     private static void handleLocalIcon(HttpExchange ex) throws IOException {
@@ -209,31 +217,30 @@ public final class CraftWebServer {
             sendText(ex, 400, "text/plain", "Bad path");
             return;
         }
-        // 1. Check user override folder config/grwm/web-icons/
-        Path file = CraftStorage.WEB_ICONS_DIR.resolve(path).normalize();
-        if (file.startsWith(CraftStorage.WEB_ICONS_DIR) && Files.isRegularFile(file)) {
-            byte[] bytes = Files.readAllBytes(file);
-            ex.getResponseHeaders().set("Content-Type", "image/png");
-            ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
-            ex.sendResponseHeaders(200, bytes.length);
-            try (OutputStream os = ex.getResponseBody()) {
-                os.write(bytes);
+        byte[] cached = ICON_CACHE.get(path);
+        if (cached == null) {
+            // 1. Check user override folder config/grwm/web-icons/
+            Path file = CraftStorage.WEB_ICONS_DIR.resolve(path).normalize();
+            if (file.startsWith(CraftStorage.WEB_ICONS_DIR) && Files.isRegularFile(file)) {
+                cached = Files.readAllBytes(file);
+            } else {
+                // 2. Serve embedded 26.4 icons bundled directly inside the mod jar
+                try (InputStream is = CraftWebServer.class.getResourceAsStream("/web/icons/" + path)) {
+                    cached = is != null ? is.readAllBytes() : ICON_MISSING;
+                }
             }
+            ICON_CACHE.put(path, cached);
+        }
+        if (cached == ICON_MISSING || cached.length == 0) {
+            ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+            sendText(ex, 404, "text/plain", "Not found");
             return;
         }
-        // 2. Serve embedded 26.4 icons bundled directly inside the mod jar
-        try (InputStream is = CraftWebServer.class.getResourceAsStream("/web/icons/" + path)) {
-            if (is == null) {
-                sendText(ex, 404, "text/plain", "Not found");
-                return;
-            }
-            byte[] bytes = is.readAllBytes();
-            ex.getResponseHeaders().set("Content-Type", "image/png");
-            ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
-            ex.sendResponseHeaders(200, bytes.length);
-            try (OutputStream os = ex.getResponseBody()) {
-                os.write(bytes);
-            }
+        ex.getResponseHeaders().set("Content-Type", "image/png");
+        ex.getResponseHeaders().set("Cache-Control", "public, max-age=604800, immutable");
+        ex.sendResponseHeaders(200, cached.length);
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(cached);
         }
     }
 
@@ -244,17 +251,21 @@ public final class CraftWebServer {
             return;
         }
 
-        List<Map<String, Object>> vanillaItems = new ArrayList<>();
-        for (Item item : BuiltInRegistries.ITEM) {
-            if (item == Items.AIR) continue;
-            Identifier key = BuiltInRegistries.ITEM.getKey(item);
-            Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("id", key.toString());
-            entry.put("path", key.getPath());
-            entry.put("block", item instanceof BlockItem);
-            vanillaItems.add(entry);
+        List<Map<String, Object>> vanillaItems = cachedVanillaItems;
+        if (vanillaItems == null) {
+            vanillaItems = new ArrayList<>();
+            for (Item item : BuiltInRegistries.ITEM) {
+                if (item == Items.AIR) continue;
+                Identifier key = BuiltInRegistries.ITEM.getKey(item);
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("id", key.toString());
+                entry.put("path", key.getPath());
+                entry.put("block", item instanceof BlockItem);
+                vanillaItems.add(entry);
+            }
+            vanillaItems.sort(Comparator.comparing(m -> (String) m.get("id")));
+            cachedVanillaItems = vanillaItems;
         }
-        vanillaItems.sort(Comparator.comparing(m -> (String) m.get("id")));
 
         List<String> enchantments = new ArrayList<>();
         if (mcServer != null) {
@@ -264,11 +275,15 @@ public final class CraftWebServer {
         }
         enchantments.sort(String::compareTo);
 
-        List<String> attributes = new ArrayList<>();
-        for (Identifier attrId : BuiltInRegistries.ATTRIBUTE.keySet()) {
-            attributes.add(attrId.toString());
+        List<String> attributes = cachedAttributes;
+        if (attributes == null) {
+            attributes = new ArrayList<>();
+            for (Identifier attrId : BuiltInRegistries.ATTRIBUTE.keySet()) {
+                attributes.add(attrId.toString());
+            }
+            attributes.sort(String::compareTo);
+            cachedAttributes = attributes;
         }
-        attributes.sort(String::compareTo);
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("adminName", session.playerName());
@@ -398,11 +413,28 @@ public final class CraftWebServer {
     }
 
     private static void sendText(HttpExchange ex, int status, String contentType, String body) throws IOException {
-        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        sendBytes(ex, status, contentType, body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void sendBytes(HttpExchange ex, int status, String contentType, byte[] raw) throws IOException {
         ex.getResponseHeaders().set("Content-Type", contentType);
-        ex.sendResponseHeaders(status, bytes.length);
+        String ae = ex.getRequestHeaders().getFirst("Accept-Encoding");
+        if (raw.length > 512 && ae != null && ae.contains("gzip")) {
+            ByteArrayOutputStream gzOut = new ByteArrayOutputStream();
+            try (GZIPOutputStream gzip = new GZIPOutputStream(gzOut)) {
+                gzip.write(raw);
+            }
+            byte[] compressed = gzOut.toByteArray();
+            ex.getResponseHeaders().set("Content-Encoding", "gzip");
+            ex.sendResponseHeaders(status, compressed.length);
+            try (OutputStream os = ex.getResponseBody()) {
+                os.write(compressed);
+            }
+            return;
+        }
+        ex.sendResponseHeaders(status, raw.length);
         try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
+            os.write(raw);
         }
     }
 }

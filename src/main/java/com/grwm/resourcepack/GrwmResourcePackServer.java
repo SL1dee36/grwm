@@ -145,10 +145,37 @@ public final class GrwmResourcePackServer {
             putPng(zos, "assets/grwm/textures/item/cavern_portal_frame_eye.png", invertVanillaTexture("/web/icons/block/end_portal_frame_eye.png"));
             putPng(zos, "assets/grwm/textures/item/cavern_tablet.png", invertVanillaTexture("/web/icons/item/ender_eye.png"));
 
-            // High-quality Custom Workbench textures (dark carved wood + brass/gold trim & grid based on vanilla crafting table)
-            putPng(zos, "assets/grwm/textures/item/custom_workbench_top.png", styleCustomWorkbench("/web/icons/block/crafting_table_top.png", true));
+            // High-quality Custom Workbench side/front textures + dynamic on-the-fly WxH matrix tops (1x1..5x5)
+            putPng(zos, "assets/grwm/textures/item/custom_workbench_top.png", drawDynamicWorkbenchTop(3, 3));
             putPng(zos, "assets/grwm/textures/item/custom_workbench_side.png", styleCustomWorkbench("/web/icons/block/crafting_table_side.png", false));
             putPng(zos, "assets/grwm/textures/item/custom_workbench_front.png", styleCustomWorkbench("/web/icons/block/crafting_table_front.png", false));
+            for (int w = 1; w <= 5; w++) {
+                for (int h = 1; h <= 5; h++) {
+                    String dim = w + "x" + h;
+                    putPng(zos, "assets/grwm/textures/item/custom_workbench_" + dim + "_top.png", drawDynamicWorkbenchTop(w, h));
+                    putText(zos, "assets/grwm/models/item/custom_workbench_" + dim + ".json", """
+                            {
+                              "parent": "minecraft:block/cube",
+                              "textures": {
+                                "up": "grwm:item/custom_workbench_%s_top",
+                                "down": "grwm:item/custom_workbench_side",
+                                "north": "grwm:item/custom_workbench_front",
+                                "south": "grwm:item/custom_workbench_side",
+                                "east": "grwm:item/custom_workbench_side",
+                                "west": "grwm:item/custom_workbench_front"
+                              }
+                            }
+                            """.formatted(dim));
+                    putText(zos, "assets/grwm/items/custom_workbench_" + dim + ".json", """
+                            {
+                              "model": {
+                                "type": "minecraft:model",
+                                "model": "grwm:item/custom_workbench_%s"
+                              }
+                            }
+                            """.formatted(dim));
+                }
+            }
 
             putPng(zos, "assets/grwm/textures/item/cavern_portal.png", drawAnimatedPortal(false));
             putText(zos, "assets/grwm/textures/item/cavern_portal.png.mcmeta", """
@@ -663,6 +690,89 @@ public final class GrwmResourcePackServer {
             GrwmMod.LOGGER.warn("Failed to style workbench texture {}", resourcePath, e);
             return new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         }
+    }
+
+    /**
+     * Procedurally generates a crisp 32x32 top texture for a custom workbench with an exact
+     * cols x rows crafting matrix (1..5 x 1..5), dark carved oak/walnut wood grain, and brass/gold trim.
+     */
+    private static BufferedImage drawDynamicWorkbenchTop(int cols, int rows) {
+        int size = 32;
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        int woodDark = rgb(62, 41, 26);
+        int woodMid = rgb(86, 58, 37);
+        int woodLight = rgb(104, 71, 46);
+        int cellDark = rgb(52, 34, 21);
+        int cellBg = rgb(74, 49, 31);
+        int goldDark = rgb(150, 108, 36);
+        int goldMid = rgb(206, 158, 58);
+        int goldBright = rgb(242, 206, 102);
+
+        // Fill base carved wood with subtle horizontal grain
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int hash = ((x * 37 + y * 17) ^ (x * 13)) & 7;
+                int col = (hash == 0) ? woodDark : (hash >= 6 ? woodLight : woodMid);
+                img.setRGB(x, y, col);
+            }
+        }
+
+        // Outer gilded frame (2px rim + corner brass rivets)
+        for (int i = 0; i < size; i++) {
+            img.setRGB(i, 0, goldDark);
+            img.setRGB(i, size - 1, goldDark);
+            img.setRGB(0, i, goldDark);
+            img.setRGB(size - 1, i, goldDark);
+        }
+        for (int i = 1; i < size - 1; i++) {
+            img.setRGB(i, 1, goldMid);
+            img.setRGB(i, size - 2, goldMid);
+            img.setRGB(1, i, goldMid);
+            img.setRGB(size - 2, i, goldMid);
+        }
+        // Corner rivets
+        int[][] corners = {{1, 1}, {2, 2}, {size - 2, 1}, {size - 3, 2}, {1, size - 2}, {2, size - 3}, {size - 2, size - 2}, {size - 3, size - 3}};
+        for (int[] c : corners) {
+            img.setRGB(c[0], c[1], goldBright);
+        }
+
+        // Dynamic matrix area: [4..27] (24x24 inner board)
+        int pad = 4;
+        int inner = size - pad * 2; // 24
+        for (int y = pad; y < size - pad; y++) {
+            for (int x = pad; x < size - pad; x++) {
+                img.setRGB(x, y, cellBg);
+            }
+        }
+
+        // Draw exact cols x rows cells with recessed top/left bevel and golden dividers
+        for (int c = 0; c < cols; c++) {
+            int x0 = pad + (c * inner) / cols;
+            int x1 = pad + ((c + 1) * inner) / cols;
+            for (int r = 0; r < rows; r++) {
+                int y0 = pad + (r * inner) / rows;
+                int y1 = pad + ((r + 1) * inner) / rows;
+                for (int y = y0; y < y1; y++) {
+                    for (int x = x0; x < x1; x++) {
+                        boolean isGridEdge = (x == x0 || y == y0);
+                        boolean isInnerShadow = (x == x0 + 1 || y == y0 + 1);
+                        if (isGridEdge) {
+                            img.setRGB(x, y, goldDark);
+                        } else if (isInnerShadow) {
+                            img.setRGB(x, y, cellDark);
+                        }
+                    }
+                }
+            }
+        }
+        // Close right & bottom border of matrix
+        for (int i = pad; i <= size - pad; i++) {
+            if (i < size) {
+                img.setRGB(size - pad, Math.min(size - 1, i), goldDark);
+                img.setRGB(Math.min(size - 1, i), size - pad, goldDark);
+            }
+        }
+        return img;
     }
 
     private static void putResource(ZipOutputStream zos, String resourcePath, String zipPath) throws IOException {

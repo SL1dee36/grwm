@@ -155,8 +155,10 @@ public final class CustomItemFactory {
             baseItem = Items.CRAFTING_TABLE;
         }
 
+        int w = Math.max(1, Math.min(5, def.width));
+        int h = Math.max(1, Math.min(5, def.height));
         ItemStack stack = new ItemStack(baseItem, Math.max(1, count));
-        stack.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("grwm", "custom_workbench"));
+        stack.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("grwm", "custom_workbench_" + w + "x" + h));
         stack.set(DataComponents.CUSTOM_NAME, TextFormatter.formatNoItalic(def.name != null && !def.name.isBlank() ? def.name : "&b" + def.id));
 
         List<Component> lore = new ArrayList<>();

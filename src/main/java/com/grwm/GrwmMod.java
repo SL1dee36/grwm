@@ -52,7 +52,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.12.0r3-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.12.0r4-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -95,6 +95,15 @@ public class GrwmMod implements DedicatedServerModInitializer {
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
                         return SitManager.toggleSit(player) ? 1 : 0;
+                    }));
+
+            dispatcher.register(Commands.literal("crafts")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        boolean canGive = player.isCreative()
+                                || Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)).test(ctx.getSource());
+                        CustomCatalogMenu.open(player, canGive);
+                        return 1;
                     }));
 
             dispatcher.register(Commands.literal("lay")

@@ -421,7 +421,7 @@
       <button class="mc-btn" id="lt-custom" onclick="switchLib('custom')">Кастом</button>
       <button class="mc-btn" id="lt-workbench" onclick="switchLib('workbench')">Верстаки</button>
     </div>
-    <input type="text" id="searchInput" placeholder="Поиск предмета..." oninput="renderLibrary()">
+    <input type="text" id="searchInput" placeholder="Поиск предмета..." oninput="debouncedRenderLibrary()">
     <div class="selected-brush" id="brushBox">
       <span>Выберите предмет ниже</span>
     </div>
@@ -724,9 +724,27 @@ function resolveMaterial(ref) {
   return matId;
 }
 
+const iconUrlCache = new Map();
+let vanillaBlockSet = new Set();
+let searchTimer = null;
+
+function debouncedRenderLibrary() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderLibrary, 110);
+}
+
 function iconUrls(ref) {
   const matId = resolveMaterial(ref);
   const name = matId.includes(':') ? matId.split(':')[1] : matId;
+  if (vanillaBlockSet.has(matId)) {
+    return [
+      `/icons/block/${name}.png`,
+      `/icons/block/${name}_top.png`,
+      `/icons/block/${name}_front.png`,
+      `/icons/block/${name}_side.png`,
+      `/icons/item/${name}.png`
+    ];
+  }
   return [
     `/icons/item/${name}.png`,
     `/icons/block/${name}.png`,
@@ -738,10 +756,21 @@ function iconUrls(ref) {
 
 function createIconImg(ref, cls = '') {
   const img = document.createElement('img');
+  img.loading = 'lazy';
+  img.decoding = 'async';
   if (cls) img.className = cls;
+  const matId = resolveMaterial(ref);
+  const cached = iconUrlCache.get(matId);
+  if (cached) {
+    img.src = cached;
+    return img;
+  }
   const urls = iconUrls(ref);
   let idx = 0;
   img.src = urls[0];
+  img.onload = () => {
+    iconUrlCache.set(matId, img.src);
+  };
   img.onerror = () => {
     idx++;
     if (idx < urls.length) img.src = urls[idx];
@@ -753,6 +782,7 @@ function createIconImg(ref, cls = '') {
 async function bootstrap(keepGrid = false) {
   try {
     state = await api('/api/bootstrap');
+    vanillaBlockSet = new Set(state.vanillaItems.filter(i => i.block).map(i => i.id));
     document.getElementById('adminBadge').textContent = 'Админ: ' + state.adminName;
     refreshBenchDropdown();
     renderBrush();
@@ -814,9 +844,12 @@ function renderLibrary() {
       .map(w => ({ type: 'workbench', id: w.id, label: `${w.id} (${w.width}x${w.height})` }));
   }
 
+  const frag = document.createDocumentFragment();
   for (const item of list) {
     const el = document.createElement('div');
     el.className = 'mc-slot' + (brush.type === item.type && brush.id === item.id ? ' selected' : '');
+    el.dataset.type = item.type;
+    el.dataset.id = item.id;
     el.title = item.label;
     el.appendChild(createIconImg(item));
     if (item.type !== 'vanilla') {
@@ -828,10 +861,13 @@ function renderLibrary() {
     el.onclick = () => {
       brush = { type: item.type, id: item.id, count: 1 };
       renderBrush();
-      renderLibrary();
+      const prev = grid.querySelector('.mc-slot.selected');
+      if (prev) prev.classList.remove('selected');
+      el.classList.add('selected');
     };
-    grid.appendChild(el);
+    frag.appendChild(el);
   }
+  grid.appendChild(frag);
 }
 
 function refreshBenchDropdown() {
