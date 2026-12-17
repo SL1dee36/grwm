@@ -25,7 +25,6 @@ import com.grwm.feature.PlayerStatsManager;
 import com.grwm.feature.SitManager;
 import com.grwm.feature.TabManager;
 import com.grwm.fletching.FletchingTableManager;
-import com.grwm.gear.GearInlayManager;
 import com.grwm.mobs.AdaptiveMobManager;
 import com.grwm.resourcepack.GrwmResourcePackServer;
 import com.grwm.util.TextFormatter;
@@ -56,7 +55,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.12.0r1-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.12.0r2-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -79,7 +78,6 @@ public class GrwmMod implements DedicatedServerModInitializer {
         GrwmResourcePackServer.register();
         DimensionPortalManager.register();
         CustomWeaponsManager.register();
-        GearInlayManager.register();
         PlayerStatsManager.register();
 
         registerCommands();

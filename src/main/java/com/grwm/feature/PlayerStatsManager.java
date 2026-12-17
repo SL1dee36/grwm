@@ -53,7 +53,6 @@ public final class PlayerStatsManager {
         public int leviathanKills = 0;
         public int blocksMined = 0;
         public int oresMined = 0;
-        public int inlaysApplied = 0;
     }
 
     private static final Map<UUID, PlayerModStats> STATS = new ConcurrentHashMap<>();
@@ -89,10 +88,6 @@ public final class PlayerStatsManager {
         });
     }
 
-    public static void recordInlay(UUID playerId) {
-        getOrCreate(playerId).inlaysApplied++;
-    }
-
     public static PlayerModStats getOrCreate(UUID id) {
         return STATS.computeIfAbsent(id, k -> new PlayerModStats());
     }
@@ -115,7 +110,7 @@ public final class PlayerStatsManager {
 
         Component header = TextFormatter.formatNoItalic(
                 "&7Игрок: &f" + player.getName().getString()
-                        + "   &8|   &7Версия: &f1.12.0r1-26.4\n"
+                        + "   &8|   &7Версия: &f1.12.0r2-26.4\n"
                         + "&7Автор мода: &#F6C177SL1dee36 (Nazaryan Artem)"
         );
 
@@ -129,8 +124,7 @@ public final class PlayerStatsManager {
                         + "&7• Смертей: &f" + deaths + "\n\n"
                         + "&bПрогресс GRWM:\n"
                         + "&7• Сила экипировки: &f" + gearPower + " &8/ 100\n"
-                        + "&7• Броня Левиафана: &b" + (int) Math.round(leviathanPts) + " ед. &8(защита " + leviathanResist + "%)\n"
-                        + "&7• Применено инкрустаций: &f" + mod.inlaysApplied
+                        + "&7• Броня Левиафана: &b" + (int) Math.round(leviathanPts) + " ед. &8(защита " + leviathanResist + "%)"
         );
 
         List<DialogBody> bodies = List.of(
