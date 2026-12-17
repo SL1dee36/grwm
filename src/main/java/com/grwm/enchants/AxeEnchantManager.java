@@ -79,6 +79,7 @@ public final class AxeEnchantManager {
         final double gravity;
         final double maxDistance;
         final int maxTicks;
+        final int fireAspectLevel;
         final Set<UUID> hitEntities = new HashSet<>();
         Vec3 pos;
         Vec3 velocity;
@@ -90,7 +91,7 @@ public final class AxeEnchantManager {
         int returnTicks = 0;
         float spinAngle = 0.0f;
 
-        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeRef, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, float baseYaw, boolean hasLoyalty, boolean fromCreative, float damage, double gravity, double maxDistance, int maxTicks) {
+        ThrownTomahawk(ServerLevel level, UUID ownerId, ItemStack axeRef, Display.ItemDisplay visual, Vec3 pos, Vec3 velocity, float baseYaw, boolean hasLoyalty, boolean fromCreative, float damage, double gravity, double maxDistance, int maxTicks, int fireAspectLevel) {
             this.level = level;
             this.ownerId = ownerId;
             this.axeRef = axeRef;
@@ -104,6 +105,7 @@ public final class AxeEnchantManager {
             this.gravity = gravity;
             this.maxDistance = maxDistance;
             this.maxTicks = maxTicks;
+            this.fireAspectLevel = fireAspectLevel;
         }
     }
 
@@ -291,6 +293,7 @@ public final class AxeEnchantManager {
 
             ServerLevel serverLevel = (ServerLevel) world;
             boolean loyalty = AncientEnchantments.getLevel(axe, world.registryAccess(), Enchantments.LOYALTY) > 0;
+            int fireAspect = AncientEnchantments.getLevel(axe, world.registryAccess(), Enchantments.FIRE_ASPECT);
             boolean creative = sp.getAbilities().instabuild;
 
             // Level scaling:
@@ -320,9 +323,12 @@ public final class AxeEnchantManager {
             visual.setPosRotInterpolationDuration(1);
             visual.setTransformationInterpolationDuration(1);
             visual.setTransformationInterpolationDelay(0);
+            if (fireAspect > 0) {
+                visual.setRemainingFireTicks(120);
+            }
             serverLevel.addFreshEntity(visual);
 
-            ThrownTomahawk tomahawk = new ThrownTomahawk(serverLevel, sp.getUUID(), visualCopy, visual, start, vel, sp.getYRot(), loyalty, creative, dmg, gravity, maxDist, maxTicks);
+            ThrownTomahawk tomahawk = new ThrownTomahawk(serverLevel, sp.getUUID(), visualCopy, visual, start, vel, sp.getYRot(), loyalty, creative, dmg, gravity, maxDist, maxTicks, fireAspect);
             updateTomahawkVisual(tomahawk, sp.getYRot());
             THROWN_AXES.add(tomahawk);
             IN_FLIGHT_BY_OWNER.put(sp.getUUID(), tomahawk);
@@ -371,7 +377,13 @@ public final class AxeEnchantManager {
                 t.pos = t.pos.add(step);
                 t.spinAngle = (t.spinAngle - 62.0f) % 360.0f;
                 updateTomahawkVisual(t, (float) (Math.toDegrees(Math.atan2(-step.x, step.z))));
-                t.level.sendParticles(ParticleTypes.CRIT, t.pos.x, t.pos.y, t.pos.z, 1, 0.06, 0.06, 0.06, 0.0);
+                if (t.fireAspectLevel > 0) {
+                    t.visual.setRemainingFireTicks(40);
+                    t.level.sendParticles(ParticleTypes.FLAME, t.pos.x, t.pos.y, t.pos.z, 3, 0.12, 0.12, 0.12, 0.02);
+                    t.level.sendParticles(ParticleTypes.SMOKE, t.pos.x, t.pos.y, t.pos.z, 1, 0.08, 0.08, 0.08, 0.01);
+                } else {
+                    t.level.sendParticles(ParticleTypes.CRIT, t.pos.x, t.pos.y, t.pos.z, 1, 0.06, 0.06, 0.06, 0.0);
+                }
                 continue;
             }
 
@@ -408,6 +420,11 @@ public final class AxeEnchantManager {
                 Vec3 hitPos = victim.position().add(0, victim.getBbHeight() * 0.55, 0);
                 t.level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 1.0f);
                 t.level.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 12, 0.25, 0.25, 0.25, 0.15);
+                if (t.fireAspectLevel > 0) {
+                    victim.igniteForSeconds(4 * t.fireAspectLevel);
+                    t.level.sendParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y, hitPos.z, 14, 0.3, 0.35, 0.3, 0.06);
+                    t.level.playSound(null, victim.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6f, 1.2f);
+                }
 
                 // Damage the axe in player's hand in survival
                 if (!t.fromCreative) {
@@ -452,6 +469,11 @@ public final class AxeEnchantManager {
             t.pos = next;
             t.spinAngle = (t.spinAngle + 58.0f) % 360.0f;
             updateTomahawkVisual(t, t.baseYaw);
+            if (t.fireAspectLevel > 0) {
+                t.visual.setRemainingFireTicks(40);
+                t.level.sendParticles(ParticleTypes.FLAME, t.pos.x, t.pos.y, t.pos.z, 3, 0.12, 0.12, 0.12, 0.02);
+                t.level.sendParticles(ParticleTypes.SMOKE, t.pos.x, t.pos.y, t.pos.z, 1, 0.08, 0.08, 0.08, 0.01);
+            }
         }
     }
 
