@@ -725,33 +725,12 @@ function resolveMaterial(ref) {
 }
 
 const iconUrlCache = new Map();
-let vanillaBlockSet = new Set();
+let vanillaIconMap = new Map();
 let searchTimer = null;
 
 function debouncedRenderLibrary() {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(renderLibrary, 110);
-}
-
-function iconUrls(ref) {
-  const matId = resolveMaterial(ref);
-  const name = matId.includes(':') ? matId.split(':')[1] : matId;
-  if (vanillaBlockSet.has(matId)) {
-    return [
-      `/icons/block/${name}.png`,
-      `/icons/block/${name}_top.png`,
-      `/icons/block/${name}_front.png`,
-      `/icons/block/${name}_side.png`,
-      `/icons/item/${name}.png`
-    ];
-  }
-  return [
-    `/icons/item/${name}.png`,
-    `/icons/block/${name}.png`,
-    `/icons/block/${name}_top.png`,
-    `/icons/block/${name}_front.png`,
-    `/icons/block/${name}_side.png`
-  ];
 }
 
 function createIconImg(ref, cls = '') {
@@ -760,29 +739,24 @@ function createIconImg(ref, cls = '') {
   img.decoding = 'async';
   if (cls) img.className = cls;
   const matId = resolveMaterial(ref);
-  const cached = iconUrlCache.get(matId);
-  if (cached) {
-    img.src = cached;
+  const direct = vanillaIconMap.get(matId);
+  if (direct) {
+    img.src = direct;
     return img;
   }
-  const urls = iconUrls(ref);
-  let idx = 0;
-  img.src = urls[0];
-  img.onload = () => {
-    iconUrlCache.set(matId, img.src);
-  };
-  img.onerror = () => {
-    idx++;
-    if (idx < urls.length) img.src = urls[idx];
-    else img.style.opacity = '0.25';
-  };
+  // No texture available in embedded icon set -> render subtle placeholder without 404 network request
+  img.alt = '';
+  img.style.opacity = '0.2';
   return img;
 }
 
 async function bootstrap(keepGrid = false) {
   try {
     state = await api('/api/bootstrap');
-    vanillaBlockSet = new Set(state.vanillaItems.filter(i => i.block).map(i => i.id));
+    vanillaIconMap = new Map();
+    for (const item of state.vanillaItems) {
+      if (item.icon) vanillaIconMap.set(item.id, item.icon);
+    }
     document.getElementById('adminBadge').textContent = 'Админ: ' + state.adminName;
     refreshBenchDropdown();
     renderBrush();

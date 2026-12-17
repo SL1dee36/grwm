@@ -148,6 +148,7 @@ public final class CraftWebServer {
     private static void startServer(int port) throws IOException {
         HttpServer srv = HttpServer.create(new InetSocketAddress(port), 0);
         srv.createContext("/", CraftWebServer::handleRoot);
+        srv.createContext("/favicon.ico", CraftWebServer::handleFavicon);
         srv.createContext("/icons/", CraftWebServer::handleLocalIcon);
         srv.createContext("/api/bootstrap", CraftWebServer::handleBootstrap);
         srv.createContext("/api/items", CraftWebServer::handleItems);
@@ -211,26 +212,125 @@ public final class CraftWebServer {
         sendBytes(ex, 200, "text/html; charset=utf-8", html);
     }
 
+    private static void handleFavicon(HttpExchange ex) throws IOException {
+        byte[] icon = loadIconBytes("block/crafting_table_top.png");
+        if (icon == ICON_MISSING || icon.length == 0) {
+            ex.sendResponseHeaders(204, -1);
+            ex.close();
+            return;
+        }
+        ex.getResponseHeaders().set("Content-Type", "image/png");
+        ex.getResponseHeaders().set("Cache-Control", "public, max-age=604800, immutable");
+        ex.sendResponseHeaders(200, icon.length);
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(icon);
+        }
+    }
+
+    private static byte[] loadIconBytes(String path) throws IOException {
+        byte[] cached = ICON_CACHE.get(path);
+        if (cached != null) return cached;
+        Path file = CraftStorage.WEB_ICONS_DIR.resolve(path).normalize();
+        if (file.startsWith(CraftStorage.WEB_ICONS_DIR) && Files.isRegularFile(file)) {
+            cached = Files.readAllBytes(file);
+        } else {
+            try (InputStream is = CraftWebServer.class.getResourceAsStream("/web/icons/" + path)) {
+                cached = is != null ? is.readAllBytes() : ICON_MISSING;
+            }
+        }
+        ICON_CACHE.put(path, cached);
+        return cached;
+    }
+
+    private static boolean hasEmbeddedIcon(String relPath) {
+        return CraftWebServer.class.getResource("/web/icons/" + relPath) != null;
+    }
+
+    private static String resolveIconUrl(String path, boolean isBlock) {
+        List<String> candidates = new ArrayList<>();
+        // Direct matches first
+        if (!isBlock) {
+            candidates.add("item/" + path + ".png");
+        }
+        candidates.add("block/" + path + ".png");
+        candidates.add("item/" + path + ".png");
+        candidates.add("block/" + path + "_top.png");
+        candidates.add("block/" + path + "_front.png");
+        candidates.add("block/" + path + "_side.png");
+
+        // Strip common prefixes (waxed_, infested_, potted_)
+        String base = path;
+        if (base.startsWith("waxed_")) base = base.substring(6);
+        if (base.startsWith("infested_")) base = base.substring(9);
+        if (!base.equals(path)) {
+            candidates.add("block/" + base + ".png");
+            candidates.add("item/" + base + ".png");
+        }
+
+        // Map derived block shapes to their parent material texture
+        String[][] suffixMaps = {
+                {"_stairs", ""}, {"_stairs", "_planks"}, {"_stairs", "s"},
+                {"_slab", ""}, {"_slab", "_planks"}, {"_slab", "s"},
+                {"_wall", ""}, {"_wall", "s"},
+                {"_fence_gate", "_planks"}, {"_fence_gate", ""},
+                {"_fence", "_planks"}, {"_fence", ""},
+                {"_button", "_planks"}, {"_button", ""},
+                {"_pressure_plate", "_planks"}, {"_pressure_plate", ""},
+                {"_wood", "_log"}, {"_hyphae", "_stem"},
+                {"_carpet", "_wool"},
+                {"_banner", "_wool"},
+                {"_bed", "_wool"},
+                {"_pane", ""},
+                {"_hanging_sign", "_planks"}, {"_sign", "_planks"},
+                {"_door", "_door_top"},
+                {"_trapdoor", "_planks"}
+        };
+        for (String[] pair : suffixMaps) {
+            if (base.endsWith(pair[0])) {
+                String stem = base.substring(0, base.length() - pair[0].length()) + pair[1];
+                candidates.add("block/" + stem + ".png");
+                candidates.add("block/" + stem + "_top.png");
+                candidates.add("item/" + stem + ".png");
+            }
+        }
+        // Special cases: brick_* -> bricks, quartz_* -> quartz_block_side, stone_brick_* -> stone_bricks
+        if (base.startsWith("brick_")) candidates.add("block/bricks.png");
+        if (base.startsWith("stone_brick_")) candidates.add("block/stone_bricks.png");
+        if (base.startsWith("deepslate_brick_")) candidates.add("block/deepslate_bricks.png");
+        if (base.startsWith("deepslate_tile_")) candidates.add("block/deepslate_tiles.png");
+        if (base.startsWith("nether_brick_")) candidates.add("block/nether_bricks.png");
+        if (base.startsWith("red_nether_brick_")) candidates.add("block/red_nether_bricks.png");
+        if (base.startsWith("mud_brick_")) candidates.add("block/mud_bricks.png");
+        if (base.startsWith("end_stone_brick_")) candidates.add("block/end_stone_bricks.png");
+        if (base.startsWith("prismarine_brick_")) candidates.add("block/prismarine_bricks.png");
+        if (base.startsWith("polished_blackstone_brick_")) candidates.add("block/polished_blackstone_bricks.png");
+        if (base.startsWith("tuff_brick_")) candidates.add("block/tuff_bricks.png");
+        if (base.startsWith("resin_brick_")) candidates.add("block/resin_bricks.png");
+        if (base.startsWith("quartz_")) candidates.add("block/quartz_block_side.png");
+        if (base.startsWith("purpur_")) candidates.add("block/purpur_block.png");
+        if (base.equals("bamboo")) candidates.add("item/bamboo.png");
+        if (base.equals("barrier")) candidates.add("item/barrier.png");
+        if (base.equals("bell")) candidates.add("item/bell.png");
+        if (base.equals("big_dripleaf")) candidates.add("block/big_dripleaf_top.png");
+        if (base.equals("azalea")) candidates.add("block/azalea_top.png");
+        if (base.equals("flowering_azalea")) candidates.add("block/flowering_azalea_top.png");
+        if (base.equals("beetroot_seeds")) candidates.add("item/beetroot_seeds.png");
+
+        for (String rel : candidates) {
+            if (hasEmbeddedIcon(rel)) {
+                return "/icons/" + rel;
+            }
+        }
+        return "";
+    }
+
     private static void handleLocalIcon(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath().substring("/icons/".length());
         if (path.contains("..") || path.contains("\\")) {
             sendText(ex, 400, "text/plain", "Bad path");
             return;
         }
-        byte[] cached = ICON_CACHE.get(path);
-        if (cached == null) {
-            // 1. Check user override folder config/grwm/web-icons/
-            Path file = CraftStorage.WEB_ICONS_DIR.resolve(path).normalize();
-            if (file.startsWith(CraftStorage.WEB_ICONS_DIR) && Files.isRegularFile(file)) {
-                cached = Files.readAllBytes(file);
-            } else {
-                // 2. Serve embedded 26.4 icons bundled directly inside the mod jar
-                try (InputStream is = CraftWebServer.class.getResourceAsStream("/web/icons/" + path)) {
-                    cached = is != null ? is.readAllBytes() : ICON_MISSING;
-                }
-            }
-            ICON_CACHE.put(path, cached);
-        }
+        byte[] cached = loadIconBytes(path);
         if (cached == ICON_MISSING || cached.length == 0) {
             ex.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
             sendText(ex, 404, "text/plain", "Not found");
@@ -257,10 +357,12 @@ public final class CraftWebServer {
             for (Item item : BuiltInRegistries.ITEM) {
                 if (item == Items.AIR) continue;
                 Identifier key = BuiltInRegistries.ITEM.getKey(item);
+                boolean isBlock = item instanceof BlockItem;
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("id", key.toString());
                 entry.put("path", key.getPath());
-                entry.put("block", item instanceof BlockItem);
+                entry.put("block", isBlock);
+                entry.put("icon", resolveIconUrl(key.getPath(), isBlock));
                 vanillaItems.add(entry);
             }
             vanillaItems.sort(Comparator.comparing(m -> (String) m.get("id")));
