@@ -1,8 +1,6 @@
 package com.grwm.mixin;
 
 import com.grwm.GrwmMod;
-import com.grwm.boss.LeviathanItems;
-import com.grwm.dimensions.DimensionItems;
 import com.grwm.weapons.CustomWeaponsManager;
 import com.grwm.craft.CraftModels;
 import com.grwm.craft.CustomItemFactory;
@@ -50,14 +48,8 @@ public abstract class CraftingMenuCustomMixin {
 
         ItemStack result = ItemStack.EMPTY;
 
-        // Built-in Leviathan Upgrade & Cavern Dimension 3x3 recipes
-        if (GrwmMod.getConfig().bosses.enabled && LeviathanItems.matchesUpgradeRecipe(width, height, grid)) {
-            result = LeviathanItems.createUpgrade(1);
-        } else if (GrwmMod.getConfig().dimensions.enabled && DimensionItems.matchesCavernFrameRecipe(width, height, grid)) {
-            result = DimensionItems.createCavernFrame(2);
-        } else if (GrwmMod.getConfig().dimensions.enabled && DimensionItems.matchesCavernTabletRecipe(width, height, grid)) {
-            result = DimensionItems.createCavernTablet(2);
-        } else if (CustomWeaponsManager.matchesCrimsonRecipe(width, height, grid)) {
+        // Built-in unique weapon 3x3 recipes
+        if (CustomWeaponsManager.matchesCrimsonRecipe(width, height, grid)) {
             result = CustomWeaponsManager.createCrimsonBlade();
         } else if (CustomWeaponsManager.matchesAbyssRecipe(width, height, grid)) {
             result = CustomWeaponsManager.createAbyssBlade();

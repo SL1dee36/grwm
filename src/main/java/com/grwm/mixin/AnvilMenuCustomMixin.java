@@ -1,7 +1,6 @@
 package com.grwm.mixin;
 
 import com.grwm.GrwmMod;
-import com.grwm.boss.LeviathanItems;
 import com.grwm.craft.CraftModels;
 import com.grwm.craft.CustomItemFactory;
 import com.grwm.craft.CustomRecipeMatcher;
@@ -45,20 +44,6 @@ public abstract class AnvilMenuCustomMixin extends ItemCombinerMenu {
     private void grwm$matchCustomAnvilRecipe(CallbackInfo ci) {
         ItemStack left = this.inputSlots.getItem(0);
         ItemStack right = this.inputSlots.getItem(1);
-
-        // 0. Check Leviathan Upgrade on top of ANY armor piece
-        if (GrwmMod.getConfig().bosses.enabled
-                && LeviathanItems.isArmorPiece(left)
-                && !LeviathanItems.hasLeviathanUpgrade(left)
-                && LeviathanItems.isLeviathanItem(right, LeviathanItems.ID_UPGRADE)) {
-            ItemStack upgraded = LeviathanItems.applyUpgradeToArmor(left);
-            this.resultSlots.setItem(0, upgraded);
-            this.cost.set(Math.max(1, GrwmMod.getConfig().bosses.leviathanUpgradeAnvilCost));
-            this.repairItemCountCost = 1;
-            this.broadcastChanges();
-            ci.cancel();
-            return;
-        }
 
         // 1. Check Destroyer / Executioner Netherite Upgrade + x2 XP scaling
         if (GrwmMod.getConfig().ancientEnchants.enabled && !left.isEmpty() && !right.isEmpty()) {

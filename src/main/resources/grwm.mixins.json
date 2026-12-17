@@ -17,8 +17,7 @@
     "RecipeManagerCustomMixin",
     "BowAccuracyMixin",
     "ArrowBowEnchantMixin",
-    "SwordParryMixin",
-    "LeviathanArmorMixin"
+    "SwordParryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

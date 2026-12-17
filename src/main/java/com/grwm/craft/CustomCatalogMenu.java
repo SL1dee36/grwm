@@ -1,7 +1,5 @@
 package com.grwm.craft;
 
-import com.grwm.boss.LeviathanItems;
-import com.grwm.dimensions.DimensionItems;
 import com.grwm.enchants.AncientEnchantments;
 import com.grwm.fletching.BowEnchantments;
 import com.grwm.util.TextFormatter;
@@ -54,11 +52,6 @@ public class CustomCatalogMenu extends ChestMenu {
         for (AncientEnchantments.AncientDef ench : AncientEnchantments.ALL) {
             entries.add(AncientEnchantments.createAncientBook(player.registryAccess(), ench.key(), 1));
         }
-        entries.add(LeviathanItems.createScale(1));
-        entries.add(LeviathanItems.createMeat(1));
-        entries.add(LeviathanItems.createUpgrade(1));
-        entries.add(DimensionItems.createCavernFrame(1));
-        entries.add(DimensionItems.createCavernTablet(1));
         entries.add(CustomWeaponsManager.createCrimsonBlade());
         entries.add(CustomWeaponsManager.createAbyssBlade());
 

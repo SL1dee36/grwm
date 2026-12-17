@@ -8,13 +8,10 @@ import com.grwm.craft.CraftWebServer;
 import com.grwm.craft.CustomCatalogMenu;
 import com.grwm.craft.CustomItemFactory;
 import com.grwm.craft.CustomWorkbenchManager;
-import com.grwm.dimensions.DimensionPortalManager;
 import com.grwm.enchants.AncientLootManager;
 import com.grwm.enchants.AxeEnchantManager;
 import com.grwm.enchants.PickaxeEnchantManager;
 import com.grwm.enchants.SwordEnchantManager;
-import com.grwm.events.EventManager;
-import com.grwm.events.WeatherManager;
 import com.grwm.feature.ArmorStandManager;
 import com.grwm.feature.BiomeHudManager;
 import com.grwm.feature.ChatManager;
@@ -55,7 +52,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         config = GrwmConfig.load();
         CraftStorage.loadAll();
-        LOGGER.info("Initializing GRWM Server Mod 1.12.0r2-26.4");
+        LOGGER.info("Initializing GRWM Server Mod 1.12.0r3-26.4");
 
         SitManager.register();
         LayManager.register();
@@ -72,11 +69,8 @@ public class GrwmMod implements DedicatedServerModInitializer {
         SwordEnchantManager.register();
         BossManager.register();
         AdaptiveMobManager.register();
-        EventManager.register();
         BiomeHudManager.register();
-        WeatherManager.register();
         GrwmResourcePackServer.register();
-        DimensionPortalManager.register();
         CustomWeaponsManager.register();
         PlayerStatsManager.register();
 
@@ -225,110 +219,6 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                         return 1;
                                     }))));
 
-            // Extend /weather with custom GRWM weather conditions + clear/rain/thunder
-            dispatcher.getRoot().getChildren().removeIf(node -> node.getName().equals("weather"));
-            dispatcher.register(Commands.literal("weather")
-                    .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
-                    .then(Commands.literal("clear")
-                            .executes(ctx -> {
-                                WeatherManager.clearWeather(ctx.getSource().getServer(), true);
-                                ctx.getSource().sendSuccess(() -> TextFormatter.format("&aУстановлена ясная погода."), true);
-                                return 1;
-                            })
-                            .then(Commands.argument("duration", TimeArgument.time(1))
-                                    .executes(ctx -> {
-                                        int ticks = IntegerArgumentType.getInteger(ctx, "duration");
-                                        WeatherManager.clearWeather(ctx.getSource().getServer(), true);
-                                        var ow = ctx.getSource().getServer().getLevel(net.minecraft.world.level.Level.OVERWORLD);
-                                        if (ow != null) ow.getWeatherData().setClearWeatherTime(ticks);
-                                        ctx.getSource().sendSuccess(() -> TextFormatter.format("&aУстановлена ясная погода."), true);
-                                        return 1;
-                                    })))
-                    .then(Commands.literal("rain")
-                            .executes(ctx -> {
-                                WeatherManager.clearWeather(ctx.getSource().getServer(), false);
-                                var ow = ctx.getSource().getServer().getLevel(net.minecraft.world.level.Level.OVERWORLD);
-                                if (ow != null) {
-                                    var wd = ow.getWeatherData();
-                                    wd.setClearWeatherTime(0);
-                                    wd.setRaining(true);
-                                    wd.setRainTime(6000);
-                                    wd.setThundering(false);
-                                }
-                                ctx.getSource().sendSuccess(() -> TextFormatter.format("&bУстановлен дождь."), true);
-                                return 1;
-                            }))
-                    .then(Commands.literal("thunder")
-                            .executes(ctx -> {
-                                WeatherManager.clearWeather(ctx.getSource().getServer(), false);
-                                var ow = ctx.getSource().getServer().getLevel(net.minecraft.world.level.Level.OVERWORLD);
-                                if (ow != null) {
-                                    var wd = ow.getWeatherData();
-                                    wd.setClearWeatherTime(0);
-                                    wd.setRaining(true);
-                                    wd.setRainTime(6000);
-                                    wd.setThundering(true);
-                                    wd.setThunderTime(6000);
-                                }
-                                ctx.getSource().sendSuccess(() -> TextFormatter.format("&7Установлена гроза."), true);
-                                return 1;
-                            }))
-                    .then(Commands.literal("acid_rain")
-                            .executes(ctx -> {
-                                WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.ACID_RAIN, 180, true);
-                                return 1;
-                            })
-                            .then(Commands.argument("duration", TimeArgument.time(1))
-                                    .executes(ctx -> {
-                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.ACID_RAIN, sec, true);
-                                        return 1;
-                                    })))
-                    .then(Commands.literal("blizzard")
-                            .executes(ctx -> {
-                                WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.BLIZZARD, 180, true);
-                                return 1;
-                            })
-                            .then(Commands.argument("duration", TimeArgument.time(1))
-                                    .executes(ctx -> {
-                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.BLIZZARD, sec, true);
-                                        return 1;
-                                    })))
-                    .then(Commands.literal("sandstorm")
-                            .executes(ctx -> {
-                                WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.SANDSTORM, 180, true);
-                                return 1;
-                            })
-                            .then(Commands.argument("duration", TimeArgument.time(1))
-                                    .executes(ctx -> {
-                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.SANDSTORM, sec, true);
-                                        return 1;
-                                    })))
-                    .then(Commands.literal("meteor_shower")
-                            .executes(ctx -> {
-                                WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.METEOR_SHOWER, 180, true);
-                                return 1;
-                            })
-                            .then(Commands.argument("duration", TimeArgument.time(1))
-                                    .executes(ctx -> {
-                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.METEOR_SHOWER, sec, true);
-                                        return 1;
-                                    })))
-                    .then(Commands.literal("windstorm")
-                            .executes(ctx -> {
-                                WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.WINDSTORM, 180, true);
-                                return 1;
-                            })
-                            .then(Commands.argument("duration", TimeArgument.time(1))
-                                    .executes(ctx -> {
-                                        int sec = Math.max(10, IntegerArgumentType.getInteger(ctx, "duration") / 20);
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.WINDSTORM, sec, true);
-                                        return 1;
-                                    }))));
-
             dispatcher.register(Commands.literal("grwm")
                     .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
                     .then(Commands.literal("reload")
@@ -342,77 +232,7 @@ public class GrwmMod implements DedicatedServerModInitializer {
                                         true
                                 );
                                 return 1;
-                            }))
-                    .then(Commands.literal("boss")
-                            .then(Commands.literal("spawn")
-                                    .then(Commands.literal("leviathan")
-                                            .executes(ctx -> {
-                                                ServerPlayer admin = ctx.getSource().getPlayerOrException();
-                                                BossManager.spawnLeviathan(admin.level(), admin.position().add(0.0, 2.0, 0.0));
-                                                ctx.getSource().sendSuccess(
-                                                        () -> TextFormatter.format("&b[GRWM] Левиафан призван!"),
-                                                        true
-                                                );
-                                                return 1;
-                                            }))))
-                    .then(Commands.literal("event")
-                            .then(Commands.literal("start")
-                                    .then(Commands.literal("blood_moon")
-                                            .executes(ctx -> {
-                                                EventManager.startBloodMoon(ctx.getSource().getServer(), true);
-                                                return 1;
-                                            }))
-                                    .then(Commands.literal("meteor")
-                                            .executes(ctx -> {
-                                                var pos = EventManager.spawnMeteor(ctx.getSource().getServer());
-                                                if (pos != null) {
-                                                    ctx.getSource().sendSuccess(
-                                                            () -> TextFormatter.format("&a[GRWM] Метеорит призван на " + pos.getX() + " " + pos.getY() + " " + pos.getZ()),
-                                                            true
-                                                    );
-                                                }
-                                                return 1;
-                                            })))
-                            .then(Commands.literal("stop")
-                                    .executes(ctx -> {
-                                        EventManager.stopBloodMoon(ctx.getSource().getServer(), true);
-                                        ctx.getSource().sendSuccess(
-                                                () -> TextFormatter.format("&7[GRWM] Активные ивенты остановлены."),
-                                                true
-                                        );
-                                        return 1;
-                                    })))
-                    .then(Commands.literal("weather")
-                            .then(Commands.literal("acid_rain")
-                                    .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.ACID_RAIN, 180, true);
-                                        return 1;
-                                    }))
-                            .then(Commands.literal("blizzard")
-                                    .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.BLIZZARD, 180, true);
-                                        return 1;
-                                    }))
-                            .then(Commands.literal("sandstorm")
-                                    .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.SANDSTORM, 180, true);
-                                        return 1;
-                                    }))
-                            .then(Commands.literal("meteor_shower")
-                                    .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.METEOR_SHOWER, 180, true);
-                                        return 1;
-                                    }))
-                            .then(Commands.literal("windstorm")
-                                    .executes(ctx -> {
-                                        WeatherManager.startWeather(ctx.getSource().getServer(), WeatherManager.CustomWeather.WINDSTORM, 180, true);
-                                        return 1;
-                                    }))
-                            .then(Commands.literal("clear")
-                                    .executes(ctx -> {
-                                        WeatherManager.clearWeather(ctx.getSource().getServer(), true);
-                                        return 1;
-                                    }))));
+                            })));
         });
     }
 }

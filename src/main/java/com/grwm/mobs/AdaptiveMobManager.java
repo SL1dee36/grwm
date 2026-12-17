@@ -3,7 +3,6 @@ package com.grwm.mobs;
 import com.grwm.GrwmMod;
 import com.grwm.config.GrwmConfig;
 import com.grwm.enchants.AncientEnchantments;
-import com.grwm.events.EventManager;
 import com.grwm.util.TextFormatter;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -109,24 +108,12 @@ public final class AdaptiveMobManager {
                 ExperienceOrb.award(level, entity.position(), 25);
 
                 double bookChance = cfg.eliteAncientBookChance;
-                if (EventManager.isBloodMoonActive()) {
-                    bookChance *= 2.0;
-                }
                 if (GrwmMod.getConfig().ancientEnchants.enabled && ThreadLocalRandom.current().nextDouble() < bookChance) {
                     var all = AncientEnchantments.ALL;
                     var picked = all.get(ThreadLocalRandom.current().nextInt(all.size()));
                     ItemStack book = AncientEnchantments.createAncientBook(level.registryAccess(), picked.key(), 1);
                     ItemEntity drop = new ItemEntity(level, entity.getX(), entity.getY() + 0.5, entity.getZ(), book);
                     level.addFreshEntity(drop);
-                }
-            }
-
-            // Extra XP during Blood Moon
-            if (EventManager.isBloodMoonActive() && entity instanceof Monster) {
-                double mult = GrwmMod.getConfig().events.bloodMoonXpMultiplier;
-                if (mult > 1.0) {
-                    int bonus = Math.max(4, (int) Math.round(6.0 * (mult - 1.0)));
-                    ExperienceOrb.award(level, entity.position(), bonus);
                 }
             }
         });
@@ -157,27 +144,23 @@ public final class AdaptiveMobManager {
         if (entity instanceof EnderDragon || entity instanceof WitherBoss || entity instanceof Warden || entity instanceof ElderGuardian) {
             return;
         }
-        if (entity.entityTags().contains(TAG_ADAPTED) || entity.entityTags().contains("grwm_leviathan")) {
+        if (entity.entityTags().contains(TAG_ADAPTED)) {
             return;
         }
 
         entity.addTag(TAG_ADAPTED);
 
         int power = findNearestPlayerPower(level, entity);
-        boolean bloodMoon = EventManager.isBloodMoonActive();
 
         double ratio = Math.max(0.0, Math.min(1.0, power / 100.0));
-        double hpMult = 1.0 + ratio * cfg.maxHealthBonus + (bloodMoon ? 0.25 : 0.0);
-        double dmgMult = 1.0 + ratio * cfg.maxDamageBonus + (bloodMoon ? 0.20 : 0.0);
+        double hpMult = 1.0 + ratio * cfg.maxHealthBonus;
+        double dmgMult = 1.0 + ratio * cfg.maxDamageBonus;
 
         scaleAttribute(monster, Attributes.MAX_HEALTH, hpMult, true);
         scaleAttribute(monster, Attributes.ATTACK_DAMAGE, dmgMult, false);
-        if (bloodMoon) {
-            scaleAttribute(monster, Attributes.MOVEMENT_SPEED, 1.12, false);
-        }
 
         // Elite Mob promotion
-        double eliteChance = cfg.eliteSpawnChance * (bloodMoon ? 2.0 : 1.0);
+        double eliteChance = cfg.eliteSpawnChance;
         if (power >= cfg.eliteMinPlayerPower && ThreadLocalRandom.current().nextDouble() < eliteChance) {
             promoteToElite(monster);
         }

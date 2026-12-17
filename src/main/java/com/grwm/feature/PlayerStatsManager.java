@@ -4,8 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.grwm.GrwmMod;
-import com.grwm.boss.BossManager;
-import com.grwm.boss.LeviathanItems;
 import com.grwm.mobs.AdaptiveMobManager;
 import com.grwm.util.TextFormatter;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -50,7 +48,6 @@ public final class PlayerStatsManager {
     public static final class PlayerModStats {
         public int eliteKills = 0;
         public int bossKills = 0;
-        public int leviathanKills = 0;
         public int blocksMined = 0;
         public int oresMined = 0;
     }
@@ -70,10 +67,7 @@ public final class PlayerStatsManager {
             if (entity.entityTags().contains(AdaptiveMobManager.TAG_ELITE)) {
                 st.eliteKills++;
             }
-            if (entity.entityTags().contains(BossManager.TAG_LEVIATHAN)) {
-                st.leviathanKills++;
-                st.bossKills++;
-            } else if (entity instanceof EnderDragon || entity instanceof WitherBoss || entity instanceof Warden || entity instanceof ElderGuardian) {
+            if (entity instanceof EnderDragon || entity instanceof WitherBoss || entity instanceof Warden || entity instanceof ElderGuardian) {
                 st.bossKills++;
             }
         });
@@ -105,12 +99,10 @@ public final class PlayerStatsManager {
         int deaths = vanilla.getValue(Stats.CUSTOM.get(Stats.DEATHS));
 
         int gearPower = AdaptiveMobManager.computePlayerPower(player);
-        double leviathanPts = LeviathanItems.getUpgradedArmorPoints(player);
-        double leviathanResist = Math.round(leviathanPts * GrwmMod.getConfig().bosses.leviathanArmorResistPerPoint * 1000.0) / 10.0;
 
         Component header = TextFormatter.formatNoItalic(
                 "&7Игрок: &f" + player.getName().getString()
-                        + "   &8|   &7Версия: &f1.12.0r2-26.4\n"
+                        + "   &8|   &7Версия: &f1.12.0r3-26.4\n"
                         + "&7Автор мода: &#F6C177SL1dee36 (Nazaryan Artem)"
         );
 
@@ -118,13 +110,12 @@ public final class PlayerStatsManager {
                 "&bОбщая статистика:\n"
                         + "&7• Время на сервере: &f" + hours + " ч. " + minutes + " мин.\n"
                         + "&7• Убито мобов: &f" + mobKills + " &8(элитных: &f" + mod.eliteKills + "&8)\n"
-                        + "&7• Побеждено боссов: &f" + mod.bossKills + " &8(Левиафан: &b" + mod.leviathanKills + "&8)\n"
+                        + "&7• Побеждено боссов: &f" + mod.bossKills + "\n"
                         + "&7• Добыто блоков: &f" + mod.blocksMined + " &8(руд: &f" + mod.oresMined + "&8)\n"
                         + "&7• Поймано рыбы: &f" + fishCaught + "\n"
                         + "&7• Смертей: &f" + deaths + "\n\n"
                         + "&bПрогресс GRWM:\n"
-                        + "&7• Сила экипировки: &f" + gearPower + " &8/ 100\n"
-                        + "&7• Броня Левиафана: &b" + (int) Math.round(leviathanPts) + " ед. &8(защита " + leviathanResist + "%)"
+                        + "&7• Сила экипировки: &f" + gearPower + " &8/ 100"
         );
 
         List<DialogBody> bodies = List.of(

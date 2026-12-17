@@ -53,10 +53,7 @@ public class GrwmConfig {
     public AncientEnchantsConfig ancientEnchants;
     public MobsConfig mobs;
     public BossesConfig bosses;
-    public EventsConfig events;
     public BiomeHudConfig biomeHud;
-    public WeatherConfig weather;
-    public DimensionsConfig dimensions;
     public ResourcePackConfig resourcePack;
 
     public static class ModulesConfig {
@@ -74,10 +71,7 @@ public class GrwmConfig {
         public String ancientEnchants = "enable";
         public String adaptiveMobs = "enable";
         public String bosses = "enable";
-        public String events = "enable";
         public String biomeHud = "enable";
-        public String weather = "enable";
-        public String dimensions = "enable";
         public String resourcePack = "enable";
 
         public static boolean isOn(String value) {
@@ -116,27 +110,6 @@ public class GrwmConfig {
         public double playerScanRadius = 128.0;
         public double healthScalePerExtraPlayer = 0.40;
         public double damageScalePerExtraPlayer = 0.10;
-        public double leviathanBaseHealth = 450.0;
-        public double leviathanBaseDamage = 11.0;
-        public double leviathanScale = 2.2;
-        public int leviathanRitualTicks = 60; // 3 seconds boiling water
-        public float leviathanBoilDamage = 1.5f;
-        public int leviathanUpgradeAnvilCost = 10;
-        public double leviathanArmorResistPerPoint = 0.012; // 1.2% per armor point
-        public double leviathanArmorProcPerPoint = 0.015;   // 1.5% per armor point
-        public float leviathanThornsDamage = 3.0f;
-        public int leviathanSlownessTicks = 200; // 10 seconds
-    }
-
-    public static class EventsConfig {
-        public boolean enabled = true;
-        public boolean bloodMoonEnabled = true;
-        public double bloodMoonChance = 0.10; // 10% chance at sunset
-        public double bloodMoonXpMultiplier = 2.0;
-        public boolean meteorEnabled = true;
-        public int meteorIntervalMinutes = 120;
-        public int meteorMinOnlinePlayers = 2;
-        public int meteorMaxDistanceFromSpawn = 1500;
     }
 
     public static class BiomeHudConfig {
@@ -146,35 +119,12 @@ public class GrwmConfig {
         public boolean showClimate = true;
     }
 
-    public static class WeatherConfig {
-        public boolean enabled = true;
-        public boolean autoWeatherEnabled = true;
-        public int checkIntervalMinutes = 5;
-        public double triggerChance = 0.28;
-        public int minDurationSeconds = 120;
-        public int maxDurationSeconds = 240;
-        public boolean acidRainEnabled = true;
-        public float acidRainDamage = 1.0f;
-        public boolean blizzardEnabled = true;
-        public boolean sandstormEnabled = true;
-        public boolean meteorShowerEnabled = true;
-        public boolean windstormEnabled = true;
-        public boolean announceWeather = true;
-    }
-
-    public static class DimensionsConfig {
-        public boolean enabled = true;
-        public boolean cavernsEnabled = true;
-        public boolean skyIslandsEnabled = true;
-        public int portalCooldownTicks = 80;
-    }
-
     public static class ResourcePackConfig {
         public boolean enabled = true;
         public String host = "localhost";
         public int port = 8766;
         public boolean required = false;
-        public String prompt = "Установите встроенный ресурспак GRWM для кастомных предметов, чар и порталов.";
+        public String prompt = "Установите встроенный ресурспак GRWM для кастомных предметов, верстаков и чар.";
     }
 
     public static class SitConfig {
@@ -403,10 +353,7 @@ public class GrwmConfig {
         cfg.ancientEnchants = loadSection("ancient_enchants.json", AncientEnchantsConfig.class, AncientEnchantsConfig::new);
         cfg.mobs = loadSection("mobs.json", MobsConfig.class, MobsConfig::new);
         cfg.bosses = loadSection("bosses.json", BossesConfig.class, BossesConfig::new);
-        cfg.events = loadSection("events.json", EventsConfig.class, EventsConfig::new);
         cfg.biomeHud = loadSection("biome_hud.json", BiomeHudConfig.class, BiomeHudConfig::new);
-        cfg.weather = loadSection("weather.json", WeatherConfig.class, WeatherConfig::new);
-        cfg.dimensions = loadSection("dimensions.json", DimensionsConfig.class, DimensionsConfig::new);
         cfg.resourcePack = loadSection("resource_pack.json", ResourcePackConfig.class, ResourcePackConfig::new);
 
         cfg.normalize();
@@ -430,10 +377,7 @@ public class GrwmConfig {
         if (!ModulesConfig.isOn(modules.ancientEnchants)) ancientEnchants.enabled = false;
         if (!ModulesConfig.isOn(modules.adaptiveMobs)) mobs.enabled = false;
         if (!ModulesConfig.isOn(modules.bosses)) bosses.enabled = false;
-        if (!ModulesConfig.isOn(modules.events)) events.enabled = false;
         if (!ModulesConfig.isOn(modules.biomeHud)) biomeHud.enabled = false;
-        if (!ModulesConfig.isOn(modules.weather)) weather.enabled = false;
-        if (!ModulesConfig.isOn(modules.dimensions)) dimensions.enabled = false;
         // modules.json is the single source of truth for resourcePack enable/disable
         resourcePack.enabled = ModulesConfig.isOn(modules.resourcePack);
     }
@@ -481,10 +425,7 @@ public class GrwmConfig {
         saveSection("ancient_enchants.json", ancientEnchants);
         saveSection("mobs.json", mobs);
         saveSection("bosses.json", bosses);
-        saveSection("events.json", events);
         saveSection("biome_hud.json", biomeHud);
-        saveSection("weather.json", weather);
-        saveSection("dimensions.json", dimensions);
         saveSection("resource_pack.json", resourcePack);
     }
 
